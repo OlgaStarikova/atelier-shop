@@ -1,0 +1,33 @@
+# === Java / Maven ===
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+HELP.md
+
+# === IDE ===
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+
+# === Node / frontend ===
+node_modules/
+dist/
+*.local
+
+# === Secrets / environment ===
+.env
+.env.*
+!.env.sample
+
+# === Logs, OS, tools ===
+logs/
+.DS_Store
+Thumbs.db
+.claude/
