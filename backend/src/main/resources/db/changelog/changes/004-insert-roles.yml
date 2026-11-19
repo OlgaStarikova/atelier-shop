@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-insert-roles
+      author: Olha Starykova
+      changes:
+        # no explicit id: identity generates it
+        - insert:
+            tableName: roles
+            columns:
+              - column:
+                  name: name
+                  value: USER
+        - insert:
+            tableName: roles
+            columns:
+              - column:
+                  name: name
+                  value: ADMIN
+      rollback:
+        - delete:
+            tableName: roles
+            where: name IN ('USER', 'ADMIN')

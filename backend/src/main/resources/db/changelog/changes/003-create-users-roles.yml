@@ -1,0 +1,36 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-users-roles
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: users_roles
+            columns:
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_users_roles_user
+                    referencedTableName: users
+                    referencedColumnNames: id
+              - column:
+                  name: role_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_users_roles_role
+                    referencedTableName: roles
+                    referencedColumnNames: id
+        # one composite PK, not unique: true on each column (that would allow one role per user)
+        - addPrimaryKey:
+            tableName: users_roles
+            columnNames: user_id, role_id
+            constraintName: pk_users_roles
+        # user_id is covered by the PK (leading column); role_id needs its own index
+        - createIndex:
+            tableName: users_roles
+            indexName: idx_users_roles_role_id
+            columns:
+              - column:
+                  name: role_id

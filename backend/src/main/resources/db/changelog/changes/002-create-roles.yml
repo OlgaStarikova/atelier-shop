@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-roles
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: roles
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_roles
+              - column:
+                  name: name
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_roles_name
+        # varchar + CHECK instead of a native PG enum: easy to extend later (PLAN 2.1)
+        - sql:
+            sql: ALTER TABLE roles ADD CONSTRAINT ck_roles_name CHECK (name IN ('USER', 'ADMIN'))
+      rollback:
+        - dropTable:
+            tableName: roles
