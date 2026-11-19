@@ -65,7 +65,7 @@
 - 1.7.2 Сутності `User`, `Role`, репозиторії.
 - ✔ Застосунок стартує (`validate` пройшов); тест репозиторію: збереження і пошук користувача; у psql видно `CHECK`, PK і індекси.
 
-### 1.8 ⬜ Безпека: реєстрація і логін (JWT)
+### 1.8 ✅ Безпека: реєстрація і логін (JWT)
 - 1.8.1 Перенести з book-store: `JwtUtil` (переписати під jjwt 0.12), `JwtAuthenticationFilter`, `CustomUserDetailsService`, `AuthenticationService`, `FieldMatch`.
 - 1.8.2 `SecurityConfig` під Security 7: stateless, CORS з `APP_FRONTEND_URL`, публічні `/auth/**`, `/actuator/health`, swagger; решта за ролями.
 - 1.8.3 `POST /auth/register`, `POST /auth/login`, `GET /users/me`.

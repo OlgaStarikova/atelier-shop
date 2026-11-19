@@ -25,7 +25,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-@WebMvcTest
+// only the test controller: the real ones need services this slice does not create
+@WebMvcTest(controllers = GlobalExceptionHandlerTests.ThrowingController.class)
 @Import(GlobalExceptionHandlerTests.ThrowingController.class)
 @WithMockUser
 class GlobalExceptionHandlerTests {
