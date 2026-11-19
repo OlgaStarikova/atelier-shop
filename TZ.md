@@ -45,7 +45,7 @@
 - 1.4.2 Тест: контекст піднімається, міграції застосовуються.
 - ✔ `./mvnw verify` зелений без запущеного docker-compose (Testcontainers сам піднімає Postgres).
 
-### 1.5 ⬜ Якість коду і CI
+### 1.5 ✅ Якість коду і CI
 - 1.5.1 `checkstyle.xml` з book-store, плагін у фазі `validate`/`compile`.
 - 1.5.2 `.github/workflows/ci.yml`: JDK 21, `./mvnw verify` у `backend/`.
 - ✔ Локально `./mvnw verify` проходить разом з checkstyle; на GitHub CI зелений (якщо є репозиторій).
