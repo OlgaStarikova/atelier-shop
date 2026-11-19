@@ -50,7 +50,7 @@
 - 1.5.2 `.github/workflows/ci.yml`: JDK 21, `./mvnw verify` у `backend/`.
 - ✔ Локально `./mvnw verify` проходить разом з checkstyle; на GitHub CI зелений (якщо є репозиторій).
 
-### 1.6 ⬜ Помилки і логування
+### 1.6 ✅ Помилки і логування
 - 1.6.1 Ієрархія винятків: `AppException` → `EntityNotFoundException`, `RegistrationException`, `ConflictException` (решта по мірі потреби).
 - 1.6.2 `GlobalExceptionHandler` на `ProblemDetail`: 404 / 400 (зі списком полів) / 401 / 403 / 409 / 500 без деталей (PLAN 2.4).
 - 1.6.3 Логування: стандартний Logback, консоль; рівні в `application.properties`.
