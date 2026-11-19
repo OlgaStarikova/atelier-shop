@@ -40,7 +40,7 @@
 - 1.3.4 Порожній `db.changelog-master.yaml`.
 - ✔ `docker compose up -d` → `postgres` healthy; застосунок стартує з IntelliJ; `GET /actuator/health` повертає `UP`; у БД з'явилися таблиці Liquibase (`databasechangelog`).
 
-### 1.4 ⬜ Тестова інфраструктура
+### 1.4 ✅ Тестова інфраструктура
 - 1.4.1 Testcontainers 2.x: `PostgreSQLContainer` + `@ServiceConnection` у спільному тестовому конфігу.
 - 1.4.2 Тест: контекст піднімається, міграції застосовуються.
 - ✔ `./mvnw verify` зелений без запущеного docker-compose (Testcontainers сам піднімає Postgres).

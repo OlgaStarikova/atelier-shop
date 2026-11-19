@@ -137,11 +137,25 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<plugin>
+				<!-- Exposes ${org.mockito:mockito-core:jar} (path to the jar) for the agent below -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
-					<!-- Windows maps FLE Standard Time to legacy "Europe/Kiev", which PostgreSQL rejects -->
-					<argLine>-Duser.timezone=UTC</argLine>
+					<!-- Mockito as a javaagent: JDK 21+ warns about (and future JDKs block) dynamic self-attach.
+					     -Xshare:off: the agent appends to the bootstrap classpath, so CDS would only warn.
+					     user.timezone: Windows maps FLE Standard Time to legacy "Europe/Kiev", which PostgreSQL rejects -->
+					<argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off -Duser.timezone=UTC</argLine>
 				</configuration>
 			</plugin>
 			<plugin>
