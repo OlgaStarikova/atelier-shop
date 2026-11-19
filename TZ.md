@@ -23,7 +23,7 @@
 - 1.1.4 Якщо вирішимо: репозиторій на GitHub, далі робота через гілки + PR.
 - ✔ `git status` показує тільки потрібні файли; перший коміт.
 
-### 1.2 🔄 Каркас Spring Boot
+### 1.2 ✅ Каркас Spring Boot
 - 1.2.1 Згенерувати через start.spring.io: Maven, Java 21, **Spring Boot 4.1.2** (остання стабільна на 19.11.2026; 4.2 ще RC).
   Залежності: Web MVC, Security, Data JPA, Validation, PostgreSQL Driver, Liquibase, Lombok, Actuator, Testcontainers.
 - 1.2.2 Додати вручну: MapStruct (+ `lombok-mapstruct-binding`), jjwt 0.12+, springdoc-openapi 3.x.
@@ -32,12 +32,13 @@
 - 1.2.4 IntelliJ: SDK проєкту `temurin-21` з `~/.jdks`.
 - ✔ `./mvnw -v` показує Java 21; `./mvnw compile` зелений.
 
-### 1.3 ⬜ Локальне оточення: Postgres + MinIO
-- 1.3.1 `docker-compose.yml`: `postgres` (з volume і healthcheck), `minio` + `minio-init` (bucket для фото). Сервіс `app` додамо в 1.10.
+### 1.3 ✅ Локальне оточення: Postgres
+- 1.3.1 `docker-compose.yml`: `postgres:18` (з volume і healthcheck, порт хоста `DB_PORT`, за замовчуванням 5433). Сервіс `app` додамо в 1.10.
+  S3-сховище для фото перенесено в 2.4: публічних образів MinIO-сервера більше немає (Docker Hub і quay.io), альтернативу (напр. RustFS) обираємо там.
 - 1.3.2 `.env.sample` з усіма змінними без значень; `.env` локально (не в git).
 - 1.3.3 `application.properties`: datasource з env, `ddl-auto=validate`, `open-in-view=false`, `hibernate.jdbc.time_zone=UTC`, Liquibase changelog, `spring.config.import=optional:file:.env[.properties]`.
 - 1.3.4 Порожній `db.changelog-master.yaml`.
-- ✔ `docker compose up -d` → обидва сервіси healthy; застосунок стартує з IntelliJ; `GET /actuator/health` повертає `UP`; у БД з'явилися таблиці Liquibase (`databasechangelog`).
+- ✔ `docker compose up -d` → `postgres` healthy; застосунок стартує з IntelliJ; `GET /actuator/health` повертає `UP`; у БД з'явилися таблиці Liquibase (`databasechangelog`).
 
 ### 1.4 ⬜ Тестова інфраструктура
 - 1.4.1 Testcontainers 2.x: `PostgreSQLContainer` + `@ServiceConnection` у спільному тестовому конфігу.
@@ -90,7 +91,7 @@
 - 2.1 Дерево категорій: міграція, сутність, публічний GET (дерево), адмінський CRUD.
 - 2.2 Товари: міграція, сутність, публічні список і картка, адмінський CRUD.
 - 2.3 Варіанти товару (розмір, колір, ціна, залишок).
-- 2.4 Фото: S3/MinIO, завантаження (тип і розмір перевіряються), кілька фото на товар.
+- 2.4 Фото: S3-сумісне сховище (локально в `docker-compose`, вибір замість MinIO), завантаження (тип і розмір перевіряються), кілька фото на товар.
 - 2.5 Фільтри і пошук (Specification): категорія з підкатегоріями, ціна, розмір, колір; пагінація, сортування.
 - 2.6 Тестові дані для dev (`context: dev`).
 - 2.7 Фронтенд: вибір фреймворку (відкрите питання) → каркас → меню-дерево, список, картка з вибором варіанту.
