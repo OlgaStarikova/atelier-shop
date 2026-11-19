@@ -16,15 +16,15 @@
 
 Мета: порожній, але «справжній» бекенд. Збирається, стартує з Postgres і MinIO, тести і CI зелені, реєстрація і логін працюють.
 
-### 1.1 🔄 Репозиторій
+### 1.1 ✅ Репозиторій
 - 1.1.1 `git init`, гілка `main`.
 - 1.1.2 Структура: `backend/`, `frontend/` (поки порожня), `PLAN.md`, `TZ.md`, `README.md` (коротко: що це, стек, як запустити).
 - 1.1.3 `.gitignore`: Java/Maven (`target/`), IDE (`.idea/`, `*.iml`), Node (`node_modules/`, `dist/`), `.env`, `.env.*` (крім `.env.sample`), `logs/`, `.claude/`.
 - 1.1.4 Якщо вирішимо: репозиторій на GitHub, далі робота через гілки + PR.
 - ✔ `git status` показує тільки потрібні файли; перший коміт.
 
-### 1.2 ⬜ Каркас Spring Boot
-- 1.2.1 Згенерувати через start.spring.io: Maven, Java 21, **Spring Boot 4.x (остання стабільна)**.
+### 1.2 🔄 Каркас Spring Boot
+- 1.2.1 Згенерувати через start.spring.io: Maven, Java 21, **Spring Boot 4.1.2** (остання стабільна на 19.11.2026; 4.2 ще RC).
   Залежності: Web MVC, Security, Data JPA, Validation, PostgreSQL Driver, Liquibase, Lombok, Actuator, Testcontainers.
 - 1.2.2 Додати вручну: MapStruct (+ `lombok-mapstruct-binding`), jjwt 0.12+, springdoc-openapi 3.x.
   S3 і Stripe не додаємо, вони знадобляться пізніше.
