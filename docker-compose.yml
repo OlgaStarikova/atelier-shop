@@ -18,5 +18,19 @@ services:
       timeout: 5s
       retries: 10
 
+  app:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # inside the compose network the database is reached by service name and its own port
+      DB_HOST: postgres
+      DB_PORT: 5432
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:

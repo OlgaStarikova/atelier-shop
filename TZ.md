@@ -77,9 +77,9 @@
 - 1.9.1 springdoc + `OpenApiConfig` з JWT-схемою (кнопка Authorize).
 - ✔ Swagger UI відкривається; через нього можна зареєструватися, залогінитись і викликати `/users/me`.
 
-### 1.10 ⬜ Запуск у Docker
+### 1.10 ✅ Запуск у Docker
 - 1.10.1 `Dockerfile` (multi-stage, `eclipse-temurin:21`, layered jar).
-- 1.10.2 Сервіс `app` у `docker-compose.yml` (залежить від healthy postgres / minio).
+- 1.10.2 Сервіс `app` у `docker-compose.yml` (залежить від healthy postgres; сховище додамо в 2.4).
 - 1.10.3 `README.md`: як запустити локально і в Docker.
 - ✔ `docker compose up --build` → `/actuator/health` UP; реєстрація і логін через Swagger працюють.
 
