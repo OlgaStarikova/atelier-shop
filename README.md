@@ -8,7 +8,7 @@ product variants (size, colour), cart, orders and online payment.
 ## Stack
 
 - **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, PostgreSQL, Liquibase, MapStruct
-- **Storage:** S3-compatible (local server to be chosen in step 2.4)
+- **Storage:** S3-compatible (local server to be chosen in step 2.8)
 - **Payments:** Stripe Checkout
 - **Frontend:** to be decided (React + TypeScript or Vue 3 + TypeScript)
 
