@@ -1,0 +1,85 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-categories
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: categories
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_categories
+              # NULL for a root category (Women, Men, Home)
+              - column:
+                  name: parent_id
+                  type: bigint
+                  constraints:
+                    nullable: true
+                    foreignKeyName: fk_categories_parent
+                    referencedTableName: categories
+                    referencedColumnNames: id
+              # one slug for all languages, Latin only; names live in category_translations
+              - column:
+                  name: slug
+                  type: varchar(120)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sort_order
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              # false switches the whole subtree to "in stock only" (TZ 2.2.6)
+              - column:
+                  name: made_to_order_allowed
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_deleted
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        # Postgres does not index foreign keys by itself
+        - createIndex:
+            tableName: categories
+            indexName: idx_categories_parent_id
+            columns:
+              - column:
+                  name: parent_id
+        # slug is unique only among active categories: a deleted one frees its slug
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_categories_slug ON categories (slug)
+              WHERE is_deleted = false
+        # the same rule as the API validation, in case data comes from elsewhere
+        - sql:
+            sql: >-
+              ALTER TABLE categories ADD CONSTRAINT ck_categories_slug
+              CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
+        - sql:
+            sql: >-
+              ALTER TABLE categories ADD CONSTRAINT ck_categories_not_own_parent
+              CHECK (parent_id IS NULL OR parent_id <> id)
+      rollback:
+        - dropTable:
+            tableName: categories

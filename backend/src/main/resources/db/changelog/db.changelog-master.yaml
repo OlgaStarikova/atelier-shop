@@ -7,3 +7,7 @@ databaseChangeLog:
       file: db/changelog/changes/003-create-users-roles.yml
   - include:
       file: db/changelog/changes/004-insert-roles.yml
+  - include:
+      file: db/changelog/changes/005-create-categories.yml
+  - include:
+      file: db/changelog/changes/006-create-category-translations.yml

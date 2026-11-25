@@ -1,5 +1,6 @@
 package studio.gavrilova.shop.config;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasKey;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -35,6 +36,23 @@ class OpenApiTests {
                 // protected endpoints keep it
                 .andExpect(jsonPath("$.security[0]").value(hasKey("BearerAuth")))
                 .andExpect(jsonPath("$.paths['/users/me'].get.security").doesNotExist());
+    }
+
+    @Test
+    void catalogEndpointsAreDocumentedWithLanguageParameter() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                // public reading: no lock icon, ?lang= with the supported languages
+                .andExpect(jsonPath("$.paths['/categories'].get.security").value(empty()))
+                .andExpect(jsonPath("$.paths['/categories'].get.parameters[?(@.name == 'lang')]"
+                        + ".schema.enum[*]").value(contains("en", "ru")))
+                .andExpect(jsonPath("$.paths['/categories/{slug}'].get.security").value(empty()))
+                // admin endpoints keep the global JWT requirement and have no ?lang=
+                .andExpect(jsonPath("$.paths['/categories'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/categories/{id}'].put").exists())
+                .andExpect(jsonPath("$.paths['/categories/{id}'].delete").exists())
+                .andExpect(jsonPath("$.paths['/categories/{id}/admin'].get.parameters[*].name")
+                        .value(contains("id")));
     }
 
     @Test

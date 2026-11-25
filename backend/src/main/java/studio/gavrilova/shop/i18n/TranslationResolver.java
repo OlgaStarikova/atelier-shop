@@ -1,13 +1,14 @@
 package studio.gavrilova.shop.i18n;
 
-import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
  * Picks the translation to show: the requested language, otherwise the default one.
- * Used by mappers of public DTOs; admin DTOs return all translations as they are.
+ * Entities keep translations as a map "language tag → texts" (the *_translations table).
+ * Used for public DTOs; admin DTOs return all translations as they are.
  */
 @Component
 public class TranslationResolver {
@@ -24,7 +25,7 @@ public class TranslationResolver {
         return properties.isSupported(tag) ? tag : properties.defaultLocale();
     }
 
-    public <T extends Translation> Optional<T> resolve(Collection<T> translations) {
+    public <T> Optional<T> resolve(Map<String, T> translations) {
         return resolve(translations, currentLocale());
     }
 
@@ -32,15 +33,8 @@ public class TranslationResolver {
      * Empty only if there is no default-language translation either,
      * which validation on write does not allow.
      */
-    public <T extends Translation> Optional<T> resolve(Collection<T> translations, String locale) {
-        return find(translations, locale)
-                .or(() -> find(translations, properties.defaultLocale()));
-    }
-
-    private static <T extends Translation> Optional<T> find(Collection<T> translations,
-                                                            String locale) {
-        return translations.stream()
-                .filter(translation -> translation.getLocale().equals(locale))
-                .findFirst();
+    public <T> Optional<T> resolve(Map<String, T> translations, String locale) {
+        return Optional.ofNullable(translations.get(locale))
+                .or(() -> Optional.ofNullable(translations.get(properties.defaultLocale())));
     }
 }

@@ -4,14 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 
 class TranslationResolverTests {
 
-    private static final Name EN = new Name("en", "Dress");
-    private static final Name RU = new Name("ru", "Платье");
+    private static final Map<String, String> EN_RU = Map.of("en", "Dress", "ru", "Платье");
 
     private final TranslationResolver resolver =
             new TranslationResolver(new I18nProperties(List.of("en", "ru", "lv"), "en"));
@@ -23,18 +23,18 @@ class TranslationResolverTests {
 
     @Test
     void returnsRequestedLanguage() {
-        assertThat(resolver.resolve(List.of(EN, RU), "ru")).contains(RU);
+        assertThat(resolver.resolve(EN_RU, "ru")).contains("Платье");
     }
 
     @Test
     void fallsBackToDefaultLanguage() {
-        assertThat(resolver.resolve(List.of(RU, EN), "lv")).contains(EN);
+        assertThat(resolver.resolve(EN_RU, "lv")).contains("Dress");
     }
 
     @Test
     void isEmptyWithoutRequestedAndDefaultLanguage() {
-        assertThat(resolver.resolve(List.of(RU), "lv")).isEmpty();
-        assertThat(resolver.resolve(List.<Name>of(), "en")).isEmpty();
+        assertThat(resolver.resolve(Map.of("ru", "Платье"), "lv")).isEmpty();
+        assertThat(resolver.resolve(Map.of(), "en")).isEmpty();
     }
 
     @Test
@@ -42,7 +42,7 @@ class TranslationResolverTests {
         LocaleContextHolder.setLocale(Locale.forLanguageTag("ru"));
 
         assertThat(resolver.currentLocale()).isEqualTo("ru");
-        assertThat(resolver.resolve(List.of(EN, RU))).contains(RU);
+        assertThat(resolver.resolve(EN_RU)).contains("Платье");
     }
 
     @Test
@@ -51,13 +51,5 @@ class TranslationResolverTests {
         LocaleContextHolder.setLocale(Locale.GERMANY);
 
         assertThat(resolver.currentLocale()).isEqualTo("en");
-    }
-
-    private record Name(String locale, String name) implements Translation {
-
-        @Override
-        public String getLocale() {
-            return locale;
-        }
     }
 }

@@ -35,6 +35,15 @@ public class SecurityConfig {
         "/error"
     };
 
+    /**
+     * Public catalog reading. One path segment only ("/categories/*"), so that admin
+     * views like GET /categories/{id}/admin still need a token; writing (POST, PUT,
+     * DELETE) is never public. The ADMIN role is checked with @PreAuthorize.
+     */
+    private static final String[] PUBLIC_GET_PATHS = {
+        "/categories", "/categories/*"
+    };
+
     /** bcrypt by default; the {id} prefix in the hash lets us change the algorithm later. */
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -68,6 +77,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_PATHS).permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, ex) ->

@@ -106,7 +106,7 @@
 - 2.1.3 Спільні правила для перекладів: переклад мовою за замовчуванням обов'язковий, решта ні; якщо перекладу запитаною мовою немає — віддаємо мовою за замовчуванням. Адмінські DTO приймають і віддають усі переклади (`translations: {en: {...}, ru: {...}}`); мова не зі списку → 400.
 - ✔ Unit-тести на визначення мови і fallback; застосунок не стартує з `default-locale`, якої немає у списку.
 
-### 2.2 🔄 Дерево категорій
+### 2.2 ✅ Дерево категорій
 - 2.2.1 Міграції `005-create-categories`: `id`, `parent_id` → `categories` (NULL для кореня), `slug varchar(120)`, `sort_order int default 0`, `made_to_order_allowed boolean not null default true`, `is_deleted`, `created_at` / `updated_at`; індекс на `parent_id`; частковий unique на `slug`. `006-create-category-translations`: `category_id`, `locale varchar(10)`, `name varchar(100)`; PK `(category_id, locale)`.
 - 2.2.2 Сутність `Category` (`parent` — `LAZY`, переклади — колекція), репозиторій, DTO, маппер.
 - 2.2.3 `GET /categories` — усе дерево запитаною мовою одним запитом (збираємо в пам'яті, без N+1), діти відсортовані за `sort_order`, потім за назвою. `GET /categories/{slug}` — одна категорія з шляхом до кореня (breadcrumbs).

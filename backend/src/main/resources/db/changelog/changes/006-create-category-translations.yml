@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-category-translations
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: category_translations
+            columns:
+              - column:
+                  name: category_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_category_translations_category
+                    referencedTableName: categories
+                    referencedColumnNames: id
+              # tag from app.i18n.locales: a new language needs no migration
+              - column:
+                  name: locale
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+        # one translation per language; category_id is the leading column, so no extra index
+        - addPrimaryKey:
+            tableName: category_translations
+            columnNames: category_id, locale
+            constraintName: pk_category_translations
+      rollback:
+        - dropTable:
+            tableName: category_translations
