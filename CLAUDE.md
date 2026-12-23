@@ -129,7 +129,7 @@ Package `io.github.olgastarikova.ateliershop`: `controller`, `service` (interfac
 ## Git
 
 - Solo project: commit to `main`, one TZ step per commit.
-- Conventional Commits: `feat|fix|test|build|docs|refactor|chore: <what>`, with `(step N.M)`
+- Conventional Commits: `feat|fix|test|build|ci|docs|refactor|chore: <what>`, with `(step N.M)`
   for TZ steps, e.g. `feat: add category tree (step 2.2)`.
 - Do not push without an explicit command. CI on `main` must stay green.
 
