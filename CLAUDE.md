@@ -19,6 +19,47 @@ Spring Data JPA, PostgreSQL, Liquibase, MapStruct. Frontend: not chosen yet (Rea
 - `TZ.md` and `PLAN.md` are written in **Ukrainian**, one language per document.
   `README.md`, code, comments and commit messages are in English.
 
+## Skills and agents
+
+`/architect` is a skill (`.claude/skills/`): it works in this conversation and asks the user.
+`spec-critic`, `reviewer` and `ai-eval-engineer` are agents (`.claude/agents/`): a clean context,
+so they do not defend the decisions they did not see being made. Start an agent only when the
+user asks for it or when the flow below says so.
+
+Flow for a TZ step from 2.4 on:
+
+1. `/architect N.M` writes the spec into `docs/specs/`, asking the user the business questions.
+2. `spec-critic` reads it with a clean context and lists where it can be read two ways.
+   Show the findings to the user; she decides them, then the spec is updated. No code before that.
+3. The main session implements the step from the spec.
+4. `reviewer` checks the diff against the spec. Fix its critical findings, then run it again
+   (fresh, not the same instance).
+5. The user does the short manual check from the reviewer's report, then ✅ and commit.
+
+`ai-eval-engineer` is for the AI consultant later, not part of this flow.
+
+## Bugs
+
+When the user reports a bug (for example, from a Swagger check):
+
+1. **Reproduce.** State it in one line: "doing X, expected Y, got Z". If the report does not say
+   that much, ask first.
+2. **Pin it with a test first.** Write the smallest test that reproduces the bug and run it.
+   It must fail on the assertion that encodes the expected behaviour; quote the failing line.
+   A test that passes before the fix proves nothing: strengthen it. If the bug cannot be pinned
+   by a test, say so instead of fixing by guess.
+3. **Minimal fix.** Make that test pass with the smallest change, then `mvnw verify` is green.
+   No drive-by refactoring: list anything else you noticed separately.
+4. **Whose bug is it?** Check the TZ step / `docs/specs/`:
+   - code bug: the criterion is right, the code violates it. Nothing else to change;
+   - wording bug: the text allowed this behaviour. Propose the new wording;
+   - gap: no criterion covers it. Propose a new ✔ item / AC.
+   Change `TZ.md` or a spec only after the user confirms; show before / after.
+5. Same symptom fixed before? Strengthen the existing test instead of adding a parallel one.
+
+A bug in the step still in progress goes into that step's commit. A bug in a committed step gets
+its own `fix: ...` commit.
+
 ## Before writing code
 
 - DB migration or entity → read `PLAN.md` §3 (DB conventions) first. Do not improvise:

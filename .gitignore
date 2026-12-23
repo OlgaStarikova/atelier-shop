@@ -31,3 +31,6 @@ logs/
 .DS_Store
 Thumbs.db
 .claude/
+
+# session notes between Claude sessions, not part of the project
+HANDOFF.md
