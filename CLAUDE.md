@@ -12,8 +12,12 @@ Spring Data JPA, PostgreSQL, Liquibase, MapStruct. Frontend: not chosen yet (Rea
 - Work follows `TZ.md` step by step; the full rules are in `TZ.md` → "Правила роботи".
   **One step = one small finished change = one commit.**
 - When starting a step, mark it 🔄 in `TZ.md`.
-- After a step: say what was done and how to check it, then wait. The user checks it by hand.
-  Only after that mark the step ✅ in `TZ.md` and commit. Do not start the next step first.
+- After a step: run the smoke check yourself (`scripts/smoke/run.ps1 -Step N.M`, scenario from
+  the step's N.M.x and ✔ items in `TZ.md`, plus `REMINDERS.md` where relevant). Show the table
+  `# | request | expected | got | ✅/❌`, the bodies of ❌ and error responses, and 2–3 points
+  only a human can judge (error texts, response shape for the frontend), each with the actual
+  response. A ❌ is a bug: follow "Bugs". Then wait: the user reviews the table and the points,
+  and only after that mark the step ✅ in `TZ.md` and commit. Do not start the next step first.
 - Detail the next TZ stage before starting it, not earlier. Check `REMINDERS.md` first and move
   what fits into `TZ.md` (delete it from `REMINDERS.md` then).
 - `TZ.md` and `PLAN.md` are written in **Ukrainian**, one language per document.
@@ -34,13 +38,13 @@ Flow for a TZ step from 2.4 on:
 3. The main session implements the step from the spec.
 4. `reviewer` checks the diff against the spec. Fix its critical findings, then run it again
    (fresh, not the same instance).
-5. The user does the short manual check from the reviewer's report, then ✅ and commit.
+5. Run the smoke check and show the report; the user reviews it, then ✅ and commit.
 
 `ai-eval-engineer` is for the AI consultant later, not part of this flow.
 
 ## Bugs
 
-When the user reports a bug (for example, from a Swagger check):
+When the user reports a bug (for example, a ❌ in the smoke table):
 
 1. **Reproduce.** State it in one line: "doing X, expected Y, got Z". If the report does not say
    that much, ask first.
