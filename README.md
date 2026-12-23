@@ -1,25 +1,65 @@
-# Gavrilova Studio — online shop
+# Atelier Shop
 
-Online shop for a fashion designer (Latvia): catalogue (Men / Women / Home → subcategories),
-product variants (size, colour), cart, orders and online payment.
+Online shop for a fashion designer in Latvia: a multilingual catalogue (category tree, products,
+size and colour variants), clothes made to order and sewn to the customer's measurements, cart,
+orders and online payment.
 
-> Working name of the repository: `atelier-shop`. Brand / domain: Gavrilova (most likely `gavrilova.studio`).
+Requirements were gathered through interviews with the client; see the
+[decisions log](docs/requirements-log.md). The detailed spec (TZ.md) is in Ukrainian;
+the decisions log is in English.
+
+## Status
+
+Work in progress, backend first. The plan is split into stages and small steps in
+[TZ.md](TZ.md) (in Ukrainian); each step is one commit.
+
+- **Done:** stage 1, the backend skeleton (registration and login with JWT, users and roles,
+  error handling, Swagger, Docker, CI); stage 2 steps 2.1–2.3: languages, category tree,
+  products with drafts and publication.
+- **Next:** colour and size dictionaries (2.4), product variants, photos, filters.
+- **Later:** cart and orders, Stripe payment, admin panel, frontend (React or Vue, not chosen yet).
 
 ## Stack
 
-- **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, PostgreSQL, Liquibase, MapStruct
-- **Storage:** S3-compatible (local server to be chosen in step 2.8)
-- **Payments:** Stripe Checkout
-- **Frontend:** to be decided (React + TypeScript or Vue 3 + TypeScript)
+- **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, PostgreSQL,
+  Liquibase, MapStruct, springdoc-openapi
+- **Tests and quality:** JUnit, Testcontainers, Checkstyle, GitHub Actions
+- **Planned:** S3-compatible photo storage, Stripe Checkout, a frontend
 
 ## Structure
 
 ```
-backend/    Spring Boot application
-frontend/   web client
-PLAN.md     project plan and decisions
-TZ.md       step-by-step specification
+backend/            Spring Boot application
+frontend/           web client (not started)
+scripts/smoke/      smoke scenarios run against the live app
+docs/               requirements log; step specs from 2.4 on
+TZ.md               step-by-step specification (Ukrainian)
+PLAN.md             project plan and decisions (Ukrainian)
+CLAUDE.md           working rules for Claude Code in this repository
+.claude/            Claude Code agents and skills used in the workflow
 ```
+
+## How I work
+
+Each TZ step goes through the same loop:
+
+1. **TZ step.** The step and its acceptance checks are written in [TZ.md](TZ.md); the stage is
+   detailed only right before it starts. Background decisions are in [PLAN.md](PLAN.md),
+   client answers in the [requirements log](docs/requirements-log.md).
+2. **Spec.** The `/architect` skill turns the step into a spec in `docs/specs/`: API, migration,
+   edge cases, acceptance criteria. Business questions go to me, and to the client through me.
+3. **Spec critique.** The `spec-critic` agent reads the spec with a clean context and lists
+   the places that can be read two ways. I decide them before any code is written.
+4. **Implementation** from the spec, with integration tests.
+5. **Review.** The `reviewer` agent checks the diff against the spec.
+6. **Smoke report.** `scripts/smoke/run.ps1` runs the step's scenario on the live app and
+   prints a table of requests, expected and actual results.
+7. **My review** of the report and of a few points only a human can judge (error texts,
+   response shape for the frontend).
+8. **Commit:** one step, one commit, Conventional Commits.
+
+The rules for Claude Code are in [CLAUDE.md](CLAUDE.md); the skill and agents are in
+[.claude/](.claude/).
 
 ## Running locally
 
@@ -100,3 +140,7 @@ If PowerShell refuses to run scripts:
 - Prints a table `# | ref | request | what and why | expected | got | ✅/❌` and the bodies
   of failed rows and error responses; the report and the app log are in `backend/target/smoke/`.
   Exit code 1 if any row failed. The script stops only the process tree it started.
+
+## License
+
+No license is granted: all rights reserved.
