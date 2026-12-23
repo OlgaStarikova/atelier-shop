@@ -77,3 +77,26 @@ cd backend
 
 Runs Checkstyle and all tests. Integration tests start PostgreSQL via Testcontainers,
 so Docker must be running. CI (GitHub Actions) runs the same command.
+
+## Smoke check
+
+After a TZ step the running app is checked by a scenario in `scripts/smoke/steps/<step>.ps1`
+(happy path plus 401, 403, 400, 404, 409 and paging bounds). From the repository root:
+
+```powershell
+.\scripts\smoke\run.ps1 -Step 2.3     # one step
+.\scripts\smoke\run.ps1 -Step all     # every step, as a regression check
+```
+
+If PowerShell refuses to run scripts:
+`powershell -ExecutionPolicy Bypass -File .\scripts\smoke\run.ps1 -Step 2.3`.
+
+- The app starts from `TestShopApplication` (`mvnw spring-boot:test-run`) on port 18080, with
+  its own Postgres from Testcontainers: an empty database on every run, the dev database is
+  not touched. Docker must be running.
+- The admin is created from a random password generated for the run and kept nowhere;
+  `ADMIN_*` from `.env` is not used. A regular user is registered by the script.
+  None of this is in the jar: it all lives in `src/test` and `scripts/`.
+- Prints a table `# | ref | request | expected | got | ✅/❌` and the bodies of failed rows
+  and error responses; the report and the app log are in `backend/target/smoke/`.
+  Exit code 1 if any row failed. The script stops only the process tree it started.
