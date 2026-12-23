@@ -22,6 +22,7 @@ import studio.gavrilova.shop.mapper.CategoryMapper;
 import studio.gavrilova.shop.model.Category;
 import studio.gavrilova.shop.model.CategoryTranslation;
 import studio.gavrilova.shop.repository.CategoryRepository;
+import studio.gavrilova.shop.repository.ProductRepository;
 import studio.gavrilova.shop.service.CategoryService;
 
 @Service
@@ -29,6 +30,7 @@ import studio.gavrilova.shop.service.CategoryService;
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
     private final CategoryMapper categoryMapper;
     private final TranslationResolver translationResolver;
 
@@ -107,6 +109,10 @@ public class CategoryServiceImpl implements CategoryService {
             throw new ConflictException(
                     "The category has subcategories: move or delete them first");
         }
+        if (productRepository.existsInCategory(id)) {
+            throw new ConflictException(
+                    "The category has products: move or delete them first");
+        }
         // the flag, not repository.delete(): that would also remove the translation rows
         category.setDeleted(true);
     }
@@ -120,13 +126,21 @@ public class CategoryServiceImpl implements CategoryService {
                 .orElseThrow(() -> new EntityNotFoundException("Category not found: " + id));
     }
 
-    /** The parent comes from the request body: unknown id is a bad request, not 404. */
-    private static Category findParent(CategoryTree tree, Long parentId) {
+    /**
+     * The parent comes from the request body: unknown id is a bad request, not 404.
+     * Products live in leaf categories only, so a category with products gets no children.
+     */
+    private Category findParent(CategoryTree tree, Long parentId) {
         if (parentId == null) {
             return null;
         }
-        return tree.find(parentId).orElseThrow(
+        Category parent = tree.find(parentId).orElseThrow(
                 () -> new BadRequestException("Parent category not found: " + parentId));
+        if (productRepository.existsInCategory(parentId)) {
+            throw new ConflictException("The category '" + parent.getSlug()
+                    + "' has products: a subcategory cannot be added to it");
+        }
+        return parent;
     }
 
     private static void apply(Category category, CategoryRequestDto request, Category parent) {

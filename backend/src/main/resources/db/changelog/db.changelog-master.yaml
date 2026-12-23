@@ -11,3 +11,7 @@ databaseChangeLog:
       file: db/changelog/changes/005-create-categories.yml
   - include:
       file: db/changelog/changes/006-create-category-translations.yml
+  - include:
+      file: db/changelog/changes/007-create-products.yml
+  - include:
+      file: db/changelog/changes/008-create-product-translations.yml

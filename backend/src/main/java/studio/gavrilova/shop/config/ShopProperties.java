@@ -1,0 +1,20 @@
+package studio.gavrilova.shop.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Shop-wide settings.
+ *
+ * @param dispatchDaysMin days to ship an item that is in stock, shown on every product card
+ * @param dispatchDaysMax upper bound of the same range
+ */
+@ConfigurationProperties(prefix = "app.shop")
+public record ShopProperties(int dispatchDaysMin, int dispatchDaysMax) {
+
+    public ShopProperties {
+        if (dispatchDaysMin < 0 || dispatchDaysMin > dispatchDaysMax) {
+            throw new IllegalArgumentException("app.shop.dispatch-days-min/max must be"
+                    + " 0 <= min <= max, got " + dispatchDaysMin + "–" + dispatchDaysMax);
+        }
+    }
+}

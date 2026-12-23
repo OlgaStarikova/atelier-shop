@@ -1,0 +1,148 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-products
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: products
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_products
+              # a leaf category only: checked by the service (TZ 2.3.8)
+              - column:
+                  name: category_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_products_category
+                    referencedTableName: categories
+                    referencedColumnNames: id
+              - column:
+                  name: slug
+                  type: varchar(120)
+                  constraints:
+                    nullable: false
+              # one price for every colour and size (no size surcharge, client decision 2026-11-27)
+              - column:
+                  name: base_price
+                  type: numeric(10,2)
+                  constraints:
+                    nullable: false
+              # own setting; the effective one also needs every category up to the root to allow it
+              - column:
+                  name: made_to_order
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: production_days_min
+                  type: int
+              - column:
+                  name: production_days_max
+                  type: int
+              - column:
+                  name: custom_size_allowed
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              # NULL: the same as production_days_*
+              - column:
+                  name: custom_production_days_min
+                  type: int
+              - column:
+                  name: custom_production_days_max
+                  type: int
+              # added to base_price for custom measurements; the "from" price, final one is confirmed
+              - column:
+                  name: custom_size_surcharge
+                  type: numeric(10,2)
+              # visible in the public catalog
+              - column:
+                  name: is_published
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              # first publication; kept on unpublish, the basis for "new arrivals" (TZ 2.7)
+              - column:
+                  name: published_at
+                  type: timestamptz
+              - column:
+                  name: is_deleted
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: products
+            indexName: idx_products_category_id
+            columns:
+              - column:
+                  name: category_id
+        - createIndex:
+            tableName: products
+            indexName: idx_products_published_at
+            columns:
+              - column:
+                  name: published_at
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_products_slug ON products (slug)
+              WHERE is_deleted = false
+        - sql:
+            sql: >-
+              ALTER TABLE products ADD CONSTRAINT ck_products_slug
+              CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
+        - sql:
+            sql: >-
+              ALTER TABLE products ADD CONSTRAINT ck_products_base_price
+              CHECK (base_price > 0)
+        - sql:
+            sql: >-
+              ALTER TABLE products ADD CONSTRAINT ck_products_custom_size_surcharge
+              CHECK (custom_size_surcharge >= 0)
+        # a range is either not set at all or 0 <= min <= max
+        - sql:
+            sql: >-
+              ALTER TABLE products ADD CONSTRAINT ck_products_production_days
+              CHECK ((production_days_min IS NULL AND production_days_max IS NULL)
+              OR (production_days_min IS NOT NULL AND production_days_max IS NOT NULL
+              AND production_days_min >= 0 AND production_days_min <= production_days_max))
+        - sql:
+            sql: >-
+              ALTER TABLE products ADD CONSTRAINT ck_products_custom_production_days
+              CHECK ((custom_production_days_min IS NULL AND custom_production_days_max IS NULL)
+              OR (custom_production_days_min IS NOT NULL AND custom_production_days_max IS NOT NULL
+              AND custom_production_days_min >= 0
+              AND custom_production_days_min <= custom_production_days_max))
+        # made to order needs a production time to show on the card (TZ 2.3.2)
+        - sql:
+            sql: >-
+              ALTER TABLE products ADD CONSTRAINT ck_products_made_to_order_days
+              CHECK (NOT made_to_order OR (production_days_min IS NOT NULL AND production_days_max IS NOT NULL))
+        - sql:
+            sql: >-
+              ALTER TABLE products ADD CONSTRAINT ck_products_published_at
+              CHECK (NOT is_published OR published_at IS NOT NULL)
+      rollback:
+        - dropTable:
+            tableName: products

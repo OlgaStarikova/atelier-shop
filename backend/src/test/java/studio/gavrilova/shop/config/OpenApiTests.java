@@ -52,6 +52,15 @@ class OpenApiTests {
                 .andExpect(jsonPath("$.paths['/categories/{id}'].put").exists())
                 .andExpect(jsonPath("$.paths['/categories/{id}'].delete").exists())
                 .andExpect(jsonPath("$.paths['/categories/{id}/admin'].get.parameters[*].name")
+                        .value(contains("id")))
+                // products: the same rules, the list also has page and size
+                .andExpect(jsonPath("$.paths['/products'].get.security").value(empty()))
+                .andExpect(jsonPath("$.paths['/products'].get.parameters[*].name")
+                        .value(contains("page", "size", "lang")))
+                .andExpect(jsonPath("$.paths['/products/{slug}'].get.security").value(empty()))
+                .andExpect(jsonPath("$.paths['/products'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/products/{id}/publish'].post").exists())
+                .andExpect(jsonPath("$.paths['/products/{id}/admin'].get.parameters[*].name")
                         .value(contains("id")));
     }
 

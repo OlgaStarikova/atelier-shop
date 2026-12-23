@@ -61,7 +61,7 @@ public class CategoryController {
 
     @Operation(summary = "Create a category",
             description = "400 for an unknown parent or missing default-language name,"
-                    + " 409 if the slug is taken.")
+                    + " 409 if the slug is taken or the parent has products.")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -79,7 +79,8 @@ public class CategoryController {
         return categoryService.update(id, request);
     }
 
-    @Operation(summary = "Delete a category", description = "409 while it has subcategories.")
+    @Operation(summary = "Delete a category",
+            description = "409 while it has subcategories or products.")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

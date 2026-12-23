@@ -41,7 +41,8 @@ public class SecurityConfig {
      * DELETE) is never public. The ADMIN role is checked with @PreAuthorize.
      */
     private static final String[] PUBLIC_GET_PATHS = {
-        "/categories", "/categories/*"
+        "/categories", "/categories/*",
+        "/products", "/products/*"
     };
 
     /** bcrypt by default; the {id} prefix in the hash lets us change the algorithm later. */

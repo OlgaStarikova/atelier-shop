@@ -1,0 +1,49 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-create-product-translations
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: product_translations
+            columns:
+              - column:
+                  name: product_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_product_translations_product
+                    referencedTableName: products
+                    referencedColumnNames: id
+              - column:
+                  name: locale
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: text
+                  constraints:
+                    nullable: false
+              # composition and description of the fabric, e.g. "100% linen"
+              - column:
+                  name: fabric
+                  type: varchar(300)
+                  constraints:
+                    nullable: false
+              # care instructions, optional
+              - column:
+                  name: care
+                  type: varchar(500)
+        # product_id is the leading column, so no extra index
+        - addPrimaryKey:
+            tableName: product_translations
+            columnNames: product_id, locale
+            constraintName: pk_product_translations
+      rollback:
+        - dropTable:
+            tableName: product_translations

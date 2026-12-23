@@ -16,12 +16,12 @@ public interface CategoryService {
 
     CategoryAdminDto getForAdmin(Long id);
 
-    /** 400 for an unknown parent, 409 for a taken slug. */
+    /** 400 for an unknown parent, 409 for a taken slug or a parent that has products. */
     CategoryAdminDto create(CategoryRequestDto request);
 
     /** Full replacement; additionally 409 when moving a category under itself. */
     CategoryAdminDto update(Long id, CategoryRequestDto request);
 
-    /** Soft delete; 409 while the category has subcategories. */
+    /** Soft delete; 409 while the category has subcategories or products. */
     void delete(Long id);
 }
