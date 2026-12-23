@@ -30,7 +30,11 @@ dist/
 logs/
 .DS_Store
 Thumbs.db
-.claude/
+# personal Claude Code settings; agents and skills in .claude/ are part of the project
+.claude/settings.local.json
 
 # session notes between Claude sessions, not part of the project
 HANDOFF.md
+
+# working notes with client details, kept locally; the public summary is docs/requirements-log.md
+REMINDERS.md
