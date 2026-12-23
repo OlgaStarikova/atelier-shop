@@ -97,6 +97,6 @@ If PowerShell refuses to run scripts:
 - The admin is created from a random password generated for the run and kept nowhere;
   `ADMIN_*` from `.env` is not used. A regular user is registered by the script.
   None of this is in the jar: it all lives in `src/test` and `scripts/`.
-- Prints a table `# | ref | request | expected | got | ✅/❌` and the bodies of failed rows
-  and error responses; the report and the app log are in `backend/target/smoke/`.
+- Prints a table `# | ref | request | what and why | expected | got | ✅/❌` and the bodies
+  of failed rows and error responses; the report and the app log are in `backend/target/smoke/`.
   Exit code 1 if any row failed. The script stops only the process tree it started.

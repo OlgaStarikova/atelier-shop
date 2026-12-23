@@ -40,6 +40,7 @@ function Invoke-Api {
 }
 
 # A row of the table. Request: who and what, e.g. 'POST /products (USER)'.
+# Why: what the call does and what it proves, in a sentence for the human reader.
 # Ref: where the expectation comes from ('2.3.8', 'check', 'not in TZ').
 # Check: optional scriptblock, gets the response, returns a problem text or nothing.
 # Returns the response, so later rows can use ids from it.
@@ -47,6 +48,7 @@ function Test-Call {
     param(
         [Parameter(Mandatory)][string]$Ref,
         [Parameter(Mandatory)][string]$Request,
+        [Parameter(Mandatory)][string]$Why,
         [Parameter(Mandatory)][string]$Method,
         [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)][int]$Expect,
@@ -71,6 +73,7 @@ function Test-Call {
         No       = $script:Results.Count + 1
         Ref      = $Ref
         Request  = $Request
+        Why      = $Why
         Expected = $expected
         Got      = $got
         Passed   = ($null -eq $problem)
@@ -97,11 +100,11 @@ function Format-Report {
     $lines = New-Object System.Collections.ArrayList
     [void]$lines.Add("## $Title")
     [void]$lines.Add('')
-    [void]$lines.Add('| # | ref | request | expected | got | |')
-    [void]$lines.Add('|---|---|---|---|---|---|')
+    [void]$lines.Add('| # | ref | request | what and why | expected | got | |')
+    [void]$lines.Add('|---|---|---|---|---|---|---|')
     foreach ($row in $script:Results) {
         $mark = if ($row.Passed) { $script:Ok } else { $script:Fail }
-        $cells = @($row.No, $row.Ref, $row.Request, $row.Expected, $row.Got, $mark) |
+        $cells = @($row.No, $row.Ref, $row.Request, $row.Why, $row.Expected, $row.Got, $mark) |
             ForEach-Object { ([string]$_).Replace('|', '\|') }
         [void]$lines.Add('| ' + ($cells -join ' | ') + ' |')
     }
