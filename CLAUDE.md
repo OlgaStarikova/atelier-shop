@@ -14,10 +14,11 @@ Spring Data JPA, PostgreSQL, Liquibase, MapStruct. Frontend: not chosen yet (Rea
 - When starting a step, mark it 🔄 in `TZ.md`.
 - After a step: run the smoke check yourself (`scripts/smoke/run.ps1 -Step N.M`, scenario from
   the step's N.M.x and ✔ items in `TZ.md`, plus `REMINDERS.md` where relevant). Show the table
-  `# | request | expected | got | ✅/❌`, the bodies of ❌ and error responses, and 2–3 points
-  only a human can judge (error texts, response shape for the frontend), each with the actual
-  response. A ❌ is a bug: follow "Bugs". Then wait: the user reviews the table and the points,
-  and only after that mark the step ✅ in `TZ.md` and commit. Do not start the next step first.
+  `# | ref | request | what and why | expected | got | ✅/❌`, the bodies of ❌ and error
+  responses, and 2–3 points only a human can judge (error texts, response shape for the
+  frontend), each with the actual response. A ❌ is a bug: follow "Bugs". Then wait: the user
+  reviews the table and the points, and only after that mark the step ✅ in `TZ.md` and commit.
+  Do not start the next step first.
 - Detail the next TZ stage before starting it, not earlier. Check `REMINDERS.md` first and move
   what fits into `TZ.md` (delete it from `REMINDERS.md` then).
 - `TZ.md` and `PLAN.md` are written in **Ukrainian**, one language per document.
