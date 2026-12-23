@@ -28,7 +28,7 @@
   Залежності: Web MVC, Security, Data JPA, Validation, PostgreSQL Driver, Liquibase, Lombok, Actuator, Testcontainers.
 - 1.2.2 Додати вручну: MapStruct (+ `lombok-mapstruct-binding`), jjwt 0.12+, springdoc-openapi 3.x.
   S3 і Stripe не додаємо, вони знадобляться пізніше.
-- 1.2.3 Пакет: `studio.gavrilova.shop` (від домену `gavrilova.studio`; змінимо, якщо домен буде інший).
+- 1.2.3 Пакет: `io.github.olgastarikova.ateliershop` (від GitHub-акаунта розробниці, не від домену магазину: домен ще не обрано).
 - 1.2.4 IntelliJ: SDK проєкту `temurin-21` з `~/.jdks`.
 - ✔ `./mvnw -v` показує Java 21; `./mvnw compile` зелений.
 

@@ -68,7 +68,7 @@ try {
     Write-Host "Starting the app on port $Port (log: $log) ..."
     $process = Start-Process -FilePath (Join-Path $backend 'mvnw.cmd') -WorkingDirectory $backend `
         -ArgumentList @('--batch-mode', 'spring-boot:test-run',
-            '-Dspring-boot.test-run.main-class=studio.gavrilova.shop.TestShopApplication') `
+            '-Dspring-boot.test-run.main-class=io.github.olgastarikova.ateliershop.TestShopApplication') `
         -RedirectStandardOutput $log -RedirectStandardError $errLog -NoNewWindow -PassThru
     foreach ($name in $envNames) {
         [Environment]::SetEnvironmentVariable($name, $savedEnv[$name], 'Process')

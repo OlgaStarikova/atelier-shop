@@ -107,7 +107,7 @@ its own `fix: ...` commit.
 
 ## Backend conventions
 
-Package `studio.gavrilova.shop`: `controller`, `service` (interface) + `service/impl`,
+Package `io.github.olgastarikova.ateliershop`: `controller`, `service` (interface) + `service/impl`,
 `repository`, `model`, `dto/<domain>`, `mapper` (MapStruct), `exception`, `validation`, `i18n`,
 `config`, `security`.
 
