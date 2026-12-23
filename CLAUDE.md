@@ -6,6 +6,10 @@ Spring Data JPA, PostgreSQL, Liquibase, MapStruct. Frontend: not chosen yet (Rea
 - `PLAN.md`: project plan and decisions. `TZ.md`: step-by-step spec with step statuses.
 - `README.md`: how to run locally.
 - `REMINDERS.md`: notes for future stages. Read it before detailing a TZ stage.
+  It is local only (gitignored: it holds client details); the public summary is
+  `docs/requirements-log.md`. Keep that log in step when an answer moves or changes.
+  A client answer moved into the log is written in English, without concrete amounts
+  (prices, thresholds, rates): "set in the admin panel", "manual price".
 
 ## How we work
 
@@ -22,7 +26,7 @@ Spring Data JPA, PostgreSQL, Liquibase, MapStruct. Frontend: not chosen yet (Rea
 - Detail the next TZ stage before starting it, not earlier. Check `REMINDERS.md` first and move
   what fits into `TZ.md` (delete it from `REMINDERS.md` then).
 - `TZ.md` and `PLAN.md` are written in **Ukrainian**, one language per document.
-  `README.md`, code, comments and commit messages are in English.
+  `README.md`, `docs/requirements-log.md`, code, comments and commit messages are in English.
 
 ## Skills and agents
 
