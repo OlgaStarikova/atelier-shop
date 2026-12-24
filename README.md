@@ -72,23 +72,27 @@ in [.claude/](.claude/).
 
 ### Requirements
 
-- JDK 21 (e.g. Temurin)
 - Docker with Docker Compose
+- JDK 21 (e.g. Temurin), only for option 2b; option 2a needs Docker only
 
 ### 1. Configure
 
+Copy the sample file:
+
 ```bash
-cp .env.sample .env
+cp .env.sample .env              # PowerShell: Copy-Item .env.sample .env
 ```
 
-Fill in `.env`. For local development:
+`.env` is not committed. Fill in the empty keys:
 
-| Key | Value |
-|-----|-------|
-| `DB_HOST` / `DB_PORT` | `localhost` / `5433` |
-| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | any values; the Postgres container is created with them |
-| `JWT_SECRET` | at least 32 characters: `openssl rand -base64 48` |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first admin account, created on startup if missing |
+| Key | Required | Value |
+|-----|----------|-------|
+| `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | yes | any values; the Postgres container is created with them |
+| `JWT_SECRET` | yes | at least 32 characters, e.g. `openssl rand -base64 48`; the app does not start without it |
+| `DB_HOST` / `DB_PORT` | for option 2b | `localhost` / `5433` (option 2a sets them itself) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | no | first admin account, created on startup if missing; without it there is no admin |
+
+The other keys in `.env.sample` already have working values.
 
 ### 2a. Everything in Docker
 
@@ -99,15 +103,16 @@ docker compose up --build
 The app waits for a healthy Postgres, applies Liquibase migrations and starts on
 `http://localhost:8080` (change the host port with `APP_PORT` in `.env`).
 
-### 2b. Database in Docker, app from the IDE
+### 2b. Database in Docker, app with Maven
 
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres    # database only; plain "up -d" would start the app container too
 cd backend
-./mvnw spring-boot:run      # or run ShopApplication in IntelliJ IDEA
+./mvnw spring-boot:run           # PowerShell: .\mvnw.cmd spring-boot:run
 ```
 
 `.env` is picked up automatically, from both the repository root and `backend/`.
+In IntelliJ IDEA you can run `ShopApplication` instead of the last command.
 
 ### 3. Check
 
