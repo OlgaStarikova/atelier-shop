@@ -41,7 +41,8 @@ CLAUDE.md           working rules for Claude Code in this repository
 
 ## How I work
 
-Each TZ step goes through the same loop:
+The process grew with the project: steps 1.1–2.2 were checked by hand, step 2.3 got the first
+independent review and smoke run, and from step 2.4 on every step goes through the full loop:
 
 1. **TZ step.** The step and its acceptance checks are written in [TZ.md](TZ.md); the stage is
    detailed only right before it starts. Background decisions are in [PLAN.md](PLAN.md),
@@ -58,8 +59,14 @@ Each TZ step goes through the same loop:
    response shape for the frontend).
 8. **Commit:** one step, one commit, Conventional Commits.
 
-The rules for Claude Code are in [CLAUDE.md](CLAUDE.md); the skill and agents are in
-[.claude/](.claude/).
+**Where AI fits.** Claude Code is my pair programmer: it drafts the step specs, writes the code
+and runs the checks above. The requirements and the decisions stay with me: I interviewed the
+client and decide every open question. I wrote the step-by-step spec myself, using Claude to
+detail individual development steps and to polish the wording. The loop is there so that no
+AI output is taken on trust: the clean-context review, the smoke run and my own review all come
+before a commit. Every commit lists Claude as a co-author on purpose, to show how the code was
+written. The rules Claude Code follows are in [CLAUDE.md](CLAUDE.md); the skill and agents are
+in [.claude/](.claude/).
 
 ## Running locally
 
