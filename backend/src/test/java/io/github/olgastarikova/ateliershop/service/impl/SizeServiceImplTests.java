@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import io.github.olgastarikova.ateliershop.dto.size.SizeRequestDto;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.mapper.SizeMapper;
+import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
 import io.github.olgastarikova.ateliershop.repository.SizeRepository;
 import java.sql.SQLException;
 import org.hibernate.exception.ConstraintViolationException;
@@ -21,7 +22,7 @@ class SizeServiceImplTests {
 
     private final SizeRepository repository = mock(SizeRepository.class);
     private final SizeServiceImpl service = new SizeServiceImpl(
-            repository, mock(SizeMapper.class));
+            repository, mock(ProductVariantRepository.class), mock(SizeMapper.class));
 
     @Test
     void codeTakenByAConcurrentRequestIsAConflict() {

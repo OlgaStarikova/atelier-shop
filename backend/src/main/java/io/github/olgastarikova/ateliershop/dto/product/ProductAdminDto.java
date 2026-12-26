@@ -30,6 +30,8 @@ public record ProductAdminDto(
         @Schema(description = "first publication, kept on unpublish; null for a new draft")
         Instant publishedAt,
         Map<String, ProductTranslationDto> translations,
+        @Schema(description = "by color, then by size; empty if none")
+        List<VariantAdminDto> variants,
         Instant createdAt,
         Instant updatedAt
 ) {

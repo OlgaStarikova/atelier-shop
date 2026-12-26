@@ -6,14 +6,12 @@ import io.github.olgastarikova.ateliershop.dto.color.ColorRequestDto;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.exception.ConstraintViolations;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
-import io.github.olgastarikova.ateliershop.i18n.TranslationResolver;
 import io.github.olgastarikova.ateliershop.mapper.ColorMapper;
 import io.github.olgastarikova.ateliershop.model.Color;
 import io.github.olgastarikova.ateliershop.model.ColorTranslation;
 import io.github.olgastarikova.ateliershop.repository.ColorRepository;
+import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
 import io.github.olgastarikova.ateliershop.service.ColorService;
-import java.text.Collator;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,20 +25,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class ColorServiceImpl implements ColorService {
 
     private final ColorRepository colorRepository;
+    private final ProductVariantRepository variantRepository;
     private final ColorMapper colorMapper;
-    private final TranslationResolver translationResolver;
+    private final ColorLocalizer colorLocalizer;
 
     @Override
     @Transactional(readOnly = true)
     public List<ColorDto> getAll() {
-        Collator collator =
-                Collator.getInstance(Locale.forLanguageTag(translationResolver.currentLocale()));
         return colorRepository.findAllWithTranslationsBy().stream()
-                .sorted(Comparator.comparingInt(Color::getSortOrder)
-                        .thenComparing(this::name, collator)
-                        .thenComparing(Color::getCode))
-                .map(color -> new ColorDto(
-                        color.getId(), color.getCode(), color.getHex(), name(color)))
+                .sorted(colorLocalizer.displayOrder())
+                .map(colorLocalizer::toDto)
                 .toList();
     }
 
@@ -79,12 +73,21 @@ public class ColorServiceImpl implements ColorService {
     @Transactional
     public void delete(Long id) {
         // the flag, not repository.delete(): that would also remove the translation rows
-        findOrThrow(id).setDeleted(true);
+        Color color = colorRepository.findByIdForUpdate(id).orElseThrow(() -> notFound(id));
+        if (variantRepository.existsByColorId(id)) {
+            throw new ConflictException("The color is used in product variants and cannot be"
+                    + " deleted: " + color.getCode());
+        }
+        color.setDeleted(true);
     }
 
     private Color findOrThrow(Long id) {
         return colorRepository.findWithTranslationsById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Color not found: " + id));
+                .orElseThrow(() -> notFound(id));
+    }
+
+    private static EntityNotFoundException notFound(Long id) {
+        return new EntityNotFoundException("Color not found: " + id);
     }
 
     private static void apply(Color color, ColorRequestDto request) {
@@ -113,12 +116,5 @@ public class ColorServiceImpl implements ColorService {
 
     private static ConflictException codeTaken(String code) {
         return new ConflictException("Code is already used by another color: " + code);
-    }
-
-    /** Name in the request language; the code only if the data has no default translation. */
-    private String name(Color color) {
-        return translationResolver.resolve(color.getTranslations())
-                .map(ColorTranslation::getName)
-                .orElse(color.getCode());
     }
 }

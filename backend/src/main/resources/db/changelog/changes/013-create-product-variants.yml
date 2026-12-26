@@ -1,0 +1,101 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-create-product-variants
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: product_variants
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_product_variants
+              - column:
+                  name: product_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_product_variants_product
+                    referencedTableName: products
+                    referencedColumnNames: id
+              - column:
+                  name: size_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_product_variants_size
+                    referencedTableName: sizes
+                    referencedColumnNames: id
+              - column:
+                  name: color_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_product_variants_color
+                    referencedTableName: colors
+                    referencedColumnNames: id
+              # ready pieces; no price here: it is products.base_price for every variant
+              - column:
+                  name: stock
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sku
+                  type: varchar(64)
+              - column:
+                  name: is_deleted
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: product_variants
+            indexName: idx_product_variants_product_id
+            columns:
+              - column:
+                  name: product_id
+        - createIndex:
+            tableName: product_variants
+            indexName: idx_product_variants_size_id
+            columns:
+              - column:
+                  name: size_id
+        - createIndex:
+            tableName: product_variants
+            indexName: idx_product_variants_color_id
+            columns:
+              - column:
+                  name: color_id
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_product_variants_product_size_color
+              ON product_variants (product_id, size_id, color_id)
+              WHERE is_deleted = false
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_product_variants_sku ON product_variants (sku)
+              WHERE is_deleted = false
+        - sql:
+            sql: >-
+              ALTER TABLE product_variants ADD CONSTRAINT ck_product_variants_stock
+              CHECK (stock >= 0)
+      rollback:
+        - dropTable:
+            tableName: product_variants

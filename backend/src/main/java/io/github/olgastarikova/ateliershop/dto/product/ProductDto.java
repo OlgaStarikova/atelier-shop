@@ -1,6 +1,8 @@
 package io.github.olgastarikova.ateliershop.dto.product;
 
 import io.github.olgastarikova.ateliershop.dto.category.CategoryRefDto;
+import io.github.olgastarikova.ateliershop.dto.color.ColorDto;
+import io.github.olgastarikova.ateliershop.dto.size.SizeDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,6 +26,14 @@ public record ProductDto(
         DaysRangeDto dispatchDays,
         @Schema(description = "made to order, standard size; null when not made to order")
         DaysRangeDto productionDays,
-        CustomSizeDto customSize
+        CustomSizeDto customSize,
+        @Schema(description = "at least one variant can be bought")
+        boolean available,
+        @Schema(description = "every color of the product in display order, sold out ones too")
+        List<ColorDto> colors,
+        @Schema(description = "every size of the product in display order, sold out ones too")
+        List<SizeDto> sizes,
+        @Schema(description = "by color, then by size; a missing pair does not exist")
+        List<VariantDto> variants
 ) {
 }
