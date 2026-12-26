@@ -81,6 +81,23 @@ class OpenApiTests {
     }
 
     @Test
+    void variantEndpointsNeedATokenAndHaveNoLanguage() throws Exception {
+        String variants = "$.paths['/products/{id}/variants']";
+        String variant = "$.paths['/products/{id}/variants/{variantId}']";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(variants + ".post").exists())
+                .andExpect(jsonPath(variants + ".post.security").doesNotExist())
+                .andExpect(jsonPath(variants + ".post.parameters[*].name").value(contains("id")))
+                .andExpect(jsonPath(variant + ".put.security").doesNotExist())
+                .andExpect(jsonPath(variant + ".put.parameters[*].name")
+                        .value(contains("id", "variantId")))
+                .andExpect(jsonPath(variant + ".delete.security").doesNotExist())
+                .andExpect(jsonPath(variant + ".delete.parameters[*].name")
+                        .value(contains("id", "variantId")));
+    }
+
+    @Test
     void swaggerUiIsPublic() throws Exception {
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk());

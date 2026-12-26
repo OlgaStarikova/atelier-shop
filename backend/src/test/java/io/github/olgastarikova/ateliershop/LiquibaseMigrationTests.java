@@ -99,4 +99,46 @@ class LiquibaseMigrationTests {
                 .hasMessageContaining("ck_sizes_code");
     }
 
+    @Test
+    void variantsAreUniqueAmongNonDeletedOnesAndStockIsNotNegative() {
+        Long categoryId = jdbcTemplate.queryForObject(
+                "insert into categories (slug) values ('ck-variants') returning id", Long.class);
+        Long productId = jdbcTemplate.queryForObject("insert into products"
+                + " (category_id, slug, base_price) values (?, 'ck-variants', 10) returning id",
+                Long.class, categoryId);
+        Long colorId = jdbcTemplate.queryForObject("insert into colors (code, hex)"
+                + " values ('ck-variants', '#000000') returning id", Long.class);
+        String insert = """
+                insert into product_variants (product_id, size_id, color_id, stock, sku, is_deleted)
+                select ?, id, ?, ?, ?, ? from sizes where code = ?
+                """;
+        try {
+            jdbcTemplate.update(insert, productId, colorId, 1, "CK-1", false, "S");
+            assertThatThrownBy(() -> jdbcTemplate.update(
+                    insert, productId, colorId, -1, null, false, "M"))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("ck_product_variants_stock");
+            assertThatThrownBy(() -> jdbcTemplate.update(
+                    insert, productId, colorId, 1, null, false, "S"))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("ux_product_variants_product_size_color");
+            assertThatThrownBy(() -> jdbcTemplate.update(
+                    insert, productId, colorId, 1, "CK-1", false, "M"))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("ux_product_variants_sku");
+            // a deleted row holds neither the pair nor the SKU; no SKU is not a duplicate
+            assertThat(jdbcTemplate.update(
+                    insert, productId, colorId, 1, "CK-1", true, "S")).isEqualTo(1);
+            assertThat(jdbcTemplate.update(
+                    insert, productId, colorId, 1, null, false, "M")).isEqualTo(1);
+            assertThat(jdbcTemplate.update(
+                    insert, productId, colorId, 1, null, false, "L")).isEqualTo(1);
+        } finally {
+            jdbcTemplate.update("delete from product_variants where product_id = ?", productId);
+            jdbcTemplate.update("delete from products where id = ?", productId);
+            jdbcTemplate.update("delete from colors where id = ?", colorId);
+            jdbcTemplate.update("delete from categories where id = ?", categoryId);
+        }
+    }
+
 }

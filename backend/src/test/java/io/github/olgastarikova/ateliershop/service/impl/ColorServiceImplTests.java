@@ -8,9 +8,9 @@ import static org.mockito.Mockito.when;
 import io.github.olgastarikova.ateliershop.dto.color.ColorRequestDto;
 import io.github.olgastarikova.ateliershop.dto.color.ColorTranslationDto;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
-import io.github.olgastarikova.ateliershop.i18n.TranslationResolver;
 import io.github.olgastarikova.ateliershop.mapper.ColorMapper;
 import io.github.olgastarikova.ateliershop.repository.ColorRepository;
+import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
 import java.sql.SQLException;
 import java.util.Map;
 import org.hibernate.exception.ConstraintViolationException;
@@ -25,7 +25,8 @@ class ColorServiceImplTests {
 
     private final ColorRepository repository = mock(ColorRepository.class);
     private final ColorServiceImpl service = new ColorServiceImpl(
-            repository, mock(ColorMapper.class), mock(TranslationResolver.class));
+            repository, mock(ProductVariantRepository.class), mock(ColorMapper.class),
+            mock(ColorLocalizer.class));
 
     @Test
     void codeTakenByAConcurrentRequestIsAConflict() {

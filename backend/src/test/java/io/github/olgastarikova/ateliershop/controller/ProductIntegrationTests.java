@@ -164,8 +164,8 @@ class ProductIntegrationTests {
         long onePerPage = statementsFor("1");
         long threePerPage = statementsFor("3");
 
-        // page, count, texts of the page, category tree: no query per product
-        assertThat(threePerPage).isEqualTo(onePerPage).isLessThanOrEqualTo(4);
+        // page, count, texts of the page, variants, category tree: no query per product
+        assertThat(threePerPage).isEqualTo(onePerPage).isLessThanOrEqualTo(5);
     }
 
     @Test
@@ -182,6 +182,7 @@ class ProductIntegrationTests {
         long categoryId = leafCategory(true);
         String slug = slug("draft");
         long id = createProduct(product(slug, categoryId).build());
+        addVariant(id);
 
         mockMvc.perform(asAdmin(get("/products/" + id + "/admin")))
                 .andExpect(jsonPath("$.published").value(false))
@@ -535,7 +536,24 @@ class ProductIntegrationTests {
         return ((Number) JsonPath.read(response, "$.id")).longValue();
     }
 
+    /** Out of stock, in a standard size and a color of its own. */
+    private void addVariant(long productId) throws Exception {
+        String color = mockMvc.perform(asAdmin(post("/colors")).content("""
+                        {"code": "%s", "hex": "#046307",
+                         "translations": {"en": {"name": "Emerald"}}}
+                        """.formatted(slug("color"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long sizeId = jdbcTemplate.queryForObject(
+                "select id from sizes where code = 'M' and not is_deleted", Long.class);
+        mockMvc.perform(asAdmin(post("/products/" + productId + "/variants")).content(
+                        "{\"sizeId\": %d, \"colorId\": %s, \"stock\": 0}"
+                                .formatted(sizeId, JsonPath.read(color, "$.id").toString())))
+                .andExpect(status().isCreated());
+    }
+
     private ResultActions publish(long id) throws Exception {
+        addVariant(id);
         return mockMvc.perform(asAdmin(post("/products/" + id + "/publish")))
                 .andExpect(status().isOk());
     }

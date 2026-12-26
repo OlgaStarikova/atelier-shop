@@ -63,7 +63,8 @@ public class SizeController {
         return sizeService.update(id, request);
     }
 
-    @Operation(summary = "Delete a size", description = "Its code becomes free.")
+    @Operation(summary = "Delete a size",
+            description = "Its code becomes free. 409 if a product variant uses it.")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

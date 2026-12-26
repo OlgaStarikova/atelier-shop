@@ -18,6 +18,6 @@ public interface SizeService {
     /** Full replacement; 409 if the code differs from the saved one. */
     SizeAdminDto update(Long id, SizeRequestDto request);
 
-    /** Soft delete; the code becomes free. */
+    /** Soft delete; the code becomes free. 409 if a product variant uses the size. */
     void delete(Long id);
 }

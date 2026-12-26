@@ -23,3 +23,5 @@ databaseChangeLog:
       file: db/changelog/changes/011-create-sizes.yml
   - include:
       file: db/changelog/changes/012-insert-dev-colors.yml
+  - include:
+      file: db/changelog/changes/013-create-product-variants.yml

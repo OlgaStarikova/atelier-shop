@@ -92,7 +92,7 @@ public class ProductController {
         return productService.update(id, request);
     }
 
-    @Operation(summary = "Delete a product")
+    @Operation(summary = "Delete a product", description = "Its variants are deleted too.")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -102,7 +102,8 @@ public class ProductController {
 
     @Operation(summary = "Publish a product",
             description = "The first publication date is set once and kept."
-                    + " 409 if the product is not ready.")
+                    + " 409 if the product is not ready: it needs a default"
+                    + " translation and at least one variant.")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/publish")
     public ProductAdminDto publish(@PathVariable Long id) {

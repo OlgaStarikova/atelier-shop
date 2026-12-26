@@ -2,7 +2,7 @@
 # Ref column: TZ item (2.3.x), a check of the step (check), a CLAUDE.md convention (CLAUDE.md),
 # or 'not in TZ' for a check the TZ does not state (a fail there is a gap, not a code bug).
 # Not covered here: "no N+1" (counted by ProductIntegrationTests); publish without a default
-# translation (create already requires it, 400) and without variants (from 2.5).
+# translation (create already requires it, 400); variants themselves (2.5.ps1).
 
 $admin = $script:AdminToken
 $user = $script:UserToken
@@ -73,6 +73,18 @@ Test-Call -Ref 'check' -Request 'GET /products, draft, no token' `
         if (@($r.Json.content | Where-Object { $_.slug -eq 's23-a' }).Count -gt 0) { 'A is listed' }
     } | Out-Null
 
+# --- a variant: publishing needs one from step 2.5 on ---
+$color = Test-Call -Ref 'setup' -Request 'POST /colors (ADMIN)' `
+    -Why 'Creates color s23-sand for the variants of A and B.' `
+    -Method POST -Path '/colors' -Token $admin -Expect 201 `
+    -Body @{ code = 's23-sand'; hex = '#D8C3A5'; translations = @{ en = @{ name = 'Sand' } } }
+$sizeId = @((Invoke-Api -Method GET -Path '/sizes').Json)[0].id
+$variantBody = @{ sizeId = $sizeId; colorId = $color.Json.id; stock = 1 }
+Test-Call -Ref 'setup' -Request 'POST /products/{id}/variants A (ADMIN)' `
+    -Why 'Gives A one variant: a product without variants cannot be published.' `
+    -Method POST -Path "/products/$aId/variants" -Token $admin -Expect 201 `
+    -Body $variantBody | Out-Null
+
 # --- publish ---
 Test-Call -Ref 'check' -Request 'POST /products/{id}/publish A (USER)' `
     -Why 'A customer tries to publish A: publication is an admin action.' `
@@ -119,6 +131,10 @@ $b = Test-Call -Ref 'setup' -Request 'POST /products B: en only, stock-only cate
     -Method POST -Path '/products' -Token $admin -Expect 201 `
     -Body (New-Product $stockId 's23-b' $dressA $enOnly)
 $bId = $b.Json.id
+Test-Call -Ref 'setup' -Request 'POST /products/{id}/variants B (ADMIN)' `
+    -Why 'Gives B one variant so that it can be published.' `
+    -Method POST -Path "/products/$bId/variants" -Token $admin -Expect 201 `
+    -Body $variantBody | Out-Null
 Test-Call -Ref 'setup' -Request 'POST /products/{id}/publish B (ADMIN)' `
     -Why 'Publishes B so the public card and the list can show it.' `
     -Method POST -Path "/products/$bId/publish" -Token $admin -Expect 200 | Out-Null
@@ -275,3 +291,11 @@ Test-Call -Ref 'check' -Request 'GET /products, deleted' `
         param($r)
         if (@($r.Json.content | Where-Object { $_.slug -eq 's23-a' }).Count -gt 0) { 'A is listed' }
     } | Out-Null
+
+# --- cleanup: the next scenario expects an empty color dictionary ---
+Test-Call -Ref 'setup' -Request 'DELETE /products/{id} B (ADMIN)' `
+    -Why 'Deletes B with its variant, so the color is no longer used.' `
+    -Method DELETE -Path "/products/$bId" -Token $admin -Expect 204 | Out-Null
+Test-Call -Ref 'setup' -Request 'DELETE /colors/{id} (ADMIN)' `
+    -Why 'Deletes the color made for this scenario.' `
+    -Method DELETE -Path "/colors/$($color.Json.id)" -Token $admin -Expect 204 | Out-Null

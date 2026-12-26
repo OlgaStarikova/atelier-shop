@@ -8,6 +8,7 @@ import io.github.olgastarikova.ateliershop.exception.ConstraintViolations;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
 import io.github.olgastarikova.ateliershop.mapper.SizeMapper;
 import io.github.olgastarikova.ateliershop.model.Size;
+import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
 import io.github.olgastarikova.ateliershop.repository.SizeRepository;
 import io.github.olgastarikova.ateliershop.service.SizeService;
 import java.util.Comparator;
@@ -21,15 +22,19 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SizeServiceImpl implements SizeService {
 
+    /** One rule for every list of sizes. */
+    static final Comparator<Size> DISPLAY_ORDER =
+            Comparator.comparingInt(Size::getSortOrder).thenComparing(Size::getCode);
+
     private final SizeRepository sizeRepository;
+    private final ProductVariantRepository variantRepository;
     private final SizeMapper sizeMapper;
 
     @Override
     @Transactional(readOnly = true)
     public List<SizeDto> getAll() {
         return sizeRepository.findAll().stream()
-                .sorted(Comparator.comparingInt(Size::getSortOrder)
-                        .thenComparing(Size::getCode))
+                .sorted(DISPLAY_ORDER)
                 .map(sizeMapper::toDto)
                 .toList();
     }
@@ -68,12 +73,21 @@ public class SizeServiceImpl implements SizeService {
     @Override
     @Transactional
     public void delete(Long id) {
-        findOrThrow(id).setDeleted(true);
+        Size size = sizeRepository.findByIdForUpdate(id).orElseThrow(() -> notFound(id));
+        if (variantRepository.existsBySizeId(id)) {
+            throw new ConflictException("The size is used in product variants and cannot be"
+                    + " deleted: " + size.getCode());
+        }
+        size.setDeleted(true);
     }
 
     private Size findOrThrow(Long id) {
         return sizeRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Size not found: " + id));
+                .orElseThrow(() -> notFound(id));
+    }
+
+    private static EntityNotFoundException notFound(Long id) {
+        return new EntityNotFoundException("Size not found: " + id);
     }
 
     private static void apply(Size size, SizeRequestDto request) {
