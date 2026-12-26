@@ -34,6 +34,8 @@ public record ProductDto(
         @Schema(description = "every size of the product in display order, sold out ones too")
         List<SizeDto> sizes,
         @Schema(description = "by color, then by size; a missing pair does not exist")
-        List<VariantDto> variants
+        List<VariantDto> variants,
+        @Schema(description = "the same model in other fabrics, newest first, sold out ones too")
+        List<OtherFabricDto> otherFabrics
 ) {
 }

@@ -2,6 +2,7 @@ package io.github.olgastarikova.ateliershop.mapper;
 
 import io.github.olgastarikova.ateliershop.config.MapperConfig;
 import io.github.olgastarikova.ateliershop.dto.category.CategoryRefDto;
+import io.github.olgastarikova.ateliershop.dto.product.OtherFabricAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductTranslationDto;
 import io.github.olgastarikova.ateliershop.dto.product.VariantAdminDto;
@@ -20,7 +21,8 @@ public interface ProductMapper {
     /** The effective flag and its reasons come from the category tree. */
     ProductAdminDto toAdminDto(Product product, boolean madeToOrderEffective,
                                List<CategoryRefDto> madeToOrderBlockedBy,
-                               List<VariantAdminDto> variants);
+                               List<VariantAdminDto> variants,
+                               List<OtherFabricAdminDto> otherFabrics);
 
     ProductTranslationDto toDto(ProductTranslation translation);
 }

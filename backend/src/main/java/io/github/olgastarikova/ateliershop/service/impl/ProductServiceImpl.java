@@ -6,6 +6,8 @@ import io.github.olgastarikova.ateliershop.dto.category.CategoryRefDto;
 import io.github.olgastarikova.ateliershop.dto.color.ColorDto;
 import io.github.olgastarikova.ateliershop.dto.product.CustomSizeDto;
 import io.github.olgastarikova.ateliershop.dto.product.DaysRangeDto;
+import io.github.olgastarikova.ateliershop.dto.product.OtherFabricAdminDto;
+import io.github.olgastarikova.ateliershop.dto.product.OtherFabricDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductCardDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductDto;
@@ -37,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -51,6 +54,7 @@ import org.springframework.transaction.annotation.Transactional;
  * (TZ 2.3.9): moving a product or switching a category changes it at once, nothing is copied.
  * Every write to an existing product locks its row, as ProductVariantServiceImpl does: a PUT
  * must not bring back the publication that deleting the last variant has just removed.
+ * Deleting also changes the group, so it takes the lock of ProductGroups before the row.
  */
 @Service
 @RequiredArgsConstructor
@@ -67,6 +71,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductVariantMapper variantMapper;
     private final SizeMapper sizeMapper;
     private final ColorLocalizer colorLocalizer;
+    private final ProductGroups productGroups;
     private final TranslationResolver translationResolver;
     private final I18nProperties i18nProperties;
     private final ShopProperties shopProperties;
@@ -84,8 +89,7 @@ public class ProductServiceImpl implements ProductService {
         Map<Long, Product> withTexts = productRepository
                 .findAllWithTranslationsByIdIn(ids).stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
-        Map<Long, List<ProductVariant>> variants = findVariants(ids).stream()
-                .collect(Collectors.groupingBy(variant -> variant.getProduct().getId()));
+        Map<Long, List<ProductVariant>> variants = groupByProduct(findVariants(ids));
         CategoryTree tree = loadTree();
         return PageDto.of(page, product -> toCardDto(withTexts.get(product.getId()),
                 variants.getOrDefault(product.getId(), List.of()), tree));
@@ -98,7 +102,14 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new EntityNotFoundException("Product not found: " + slug));
         CategoryTree tree = loadTree();
         boolean madeToOrder = madeToOrderEffective(product, tree);
-        List<ProductVariant> variants = findVariants(List.of(product.getId()));
+        List<Product> others = product.getGroup() == null
+                ? List.of()
+                : productRepository.findOthersPublishedInGroup(
+                        product.getGroup().getId(), product.getId());
+        // one query for this product and all the others
+        Map<Long, List<ProductVariant>> allVariants = groupByProduct(findVariants(
+                Stream.concat(Stream.of(product), others.stream()).map(Product::getId).toList()));
+        List<ProductVariant> variants = allVariants.getOrDefault(product.getId(), List.of());
         ProductTranslation texts = texts(product);
         List<CategoryRefDto> breadcrumbs = tree.find(product.getCategoryId())
                 .map(category -> tree.path(category).stream().map(this::toRefDto).toList())
@@ -128,6 +139,10 @@ public class ProductServiceImpl implements ProductService {
                         .toList(),
                 variants.stream()
                         .map(variant -> toVariantDto(variant, product, madeToOrder))
+                        .toList(),
+                others.stream()
+                        .map(other -> toOtherFabricDto(other,
+                                allVariants.getOrDefault(other.getId(), List.of()), tree))
                         .toList());
     }
 
@@ -166,6 +181,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public void delete(Long id) {
+        productGroups.lock();
+        productGroups.leave(id);
         // the flag, not repository.delete(): that would also remove the translation rows
         Product product = findForUpdate(id);
         // variants go too: they free their SKUs and no longer hold sizes and colors;
@@ -225,6 +242,11 @@ public class ProductServiceImpl implements ProductService {
                         .comparing(ProductVariant::getColor, colorLocalizer.displayOrder())
                         .thenComparing(ProductVariant::getSize, SizeServiceImpl.DISPLAY_ORDER))
                 .toList();
+    }
+
+    private static Map<Long, List<ProductVariant>> groupByProduct(List<ProductVariant> variants) {
+        return variants.stream()
+                .collect(Collectors.groupingBy(variant -> variant.getProduct().getId()));
     }
 
     private CategoryTree loadTree() {
@@ -327,6 +349,28 @@ public class ProductServiceImpl implements ProductService {
                 variant.getStock() > 0);
     }
 
+    private OtherFabricDto toOtherFabricDto(Product product, List<ProductVariant> variants,
+                                            CategoryTree tree) {
+        ProductTranslation texts = texts(product);
+        return new OtherFabricDto(
+                product.getId(),
+                product.getSlug(),
+                texts == null ? product.getSlug() : texts.getTitle(),
+                texts == null ? null : texts.getFabric(),
+                product.getBasePrice(),
+                anyAvailable(variants, madeToOrderEffective(product, tree)));
+    }
+
+    private OtherFabricAdminDto toOtherFabricAdminDto(Product product) {
+        ProductTranslation texts = texts(product);
+        return new OtherFabricAdminDto(
+                product.getId(),
+                product.getSlug(),
+                texts == null ? product.getSlug() : texts.getTitle(),
+                texts == null ? null : texts.getFabric(),
+                product.isPublished());
+    }
+
     private ProductCardDto toCardDto(Product product, List<ProductVariant> variants,
                                      CategoryTree tree) {
         boolean madeToOrder = madeToOrderEffective(product, tree);
@@ -351,6 +395,10 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.toAdminDto(product, madeToOrderEffective(product, tree), blockedBy,
                 findVariants(List.of(product.getId())).stream()
                         .map(variantMapper::toAdminDto)
+                        .toList(),
+                product.getGroup() == null ? List.of() : productRepository
+                        .findOthersInGroup(product.getGroup().getId(), product.getId()).stream()
+                        .map(this::toOtherFabricAdminDto)
                         .toList());
     }
 

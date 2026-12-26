@@ -32,6 +32,8 @@ public record ProductAdminDto(
         Map<String, ProductTranslationDto> translations,
         @Schema(description = "by color, then by size; empty if none")
         List<VariantAdminDto> variants,
+        @Schema(description = "the same model in other fabrics, drafts too; empty if none")
+        List<OtherFabricAdminDto> otherFabrics,
         Instant createdAt,
         Instant updatedAt
 ) {

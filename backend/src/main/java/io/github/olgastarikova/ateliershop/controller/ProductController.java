@@ -92,7 +92,8 @@ public class ProductController {
         return productService.update(id, request);
     }
 
-    @Operation(summary = "Delete a product", description = "Its variants are deleted too.")
+    @Operation(summary = "Delete a product",
+            description = "Its variants are deleted too, and it leaves its group.")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

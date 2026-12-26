@@ -14,9 +14,10 @@ Work in progress, backend first. The plan is split into stages and small steps i
 [TZ.md](TZ.md) (in Ukrainian); each step is one commit.
 
 - **Done:** stage 1, the backend skeleton (registration and login with JWT, users and roles,
-  error handling, Swagger, Docker, CI); stage 2 steps 2.1–2.5: languages, category tree,
-  products with drafts and publication, colour and size dictionaries, product variants.
-- **Next:** the same model in other fabrics (2.6), new arrivals, photos, filters.
+  error handling, Swagger, Docker, CI); stage 2 steps 2.1–2.6: languages, category tree,
+  products with drafts and publication, colour and size dictionaries, product variants,
+  the same model in other fabrics.
+- **Next:** error messages in the request language (2.13), new arrivals, photos, filters.
 - **Later:** cart and orders, Stripe payment, admin panel, frontend (React or Vue, not chosen yet).
 
 ## Stack
