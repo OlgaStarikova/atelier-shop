@@ -43,7 +43,7 @@ Flow for a TZ step from 2.4 on:
 3. The main session implements the step from the spec.
 4. `reviewer` checks the diff against the spec. Fix its critical findings, then run it again
    (fresh, not the same instance).
-5. Run the smoke check and show the report; the user reviews it, then ✅ and commit.
+5. Run the smoke check and show the report; the user reviews it, then ✅, commit and PR (see "Git").
 
 `ai-eval-engineer` is for the AI consultant later, not part of this flow.
 
@@ -128,10 +128,17 @@ Package `io.github.olgastarikova.ateliershop`: `controller`, `service` (interfac
 
 ## Git
 
-- Solo project: commit to `main`, one TZ step per commit.
+- From step 2.5 on: one TZ step = one branch = one PR. Branch from an up-to-date `main` when the
+  step starts (before the spec): `feat/N.M-<what>`, e.g. `feat/2.5-product-variants`.
+- After the user's review and ✅: commit, then on her command push the branch and prepare the PR
+  title (the step's commit message) and description (what changed, link to the spec, checks run).
+  She opens the PR and does "Squash and merge" once CI is green, so `main` keeps one commit per
+  step. Then update local `main` and delete the branch.
+- A fix to a merged step: its own `fix/<what>` branch and PR. Small docs-only changes may go
+  straight to `main`.
 - Conventional Commits: `feat|fix|test|build|ci|docs|refactor|chore: <what>`, with `(step N.M)`
   for TZ steps, e.g. `feat: add category tree (step 2.2)`.
-- Do not push without an explicit command. CI on `main` must stay green.
+- Do not push (any branch) without an explicit command. CI on `main` must stay green.
 
 ## Style
 
