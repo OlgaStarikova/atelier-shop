@@ -1,6 +1,7 @@
 package io.github.olgastarikova.ateliershop.i18n;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.DispatcherServlet;
@@ -17,5 +18,10 @@ public class I18nConfig {
     @Bean(name = DispatcherServlet.LOCALE_RESOLVER_BEAN_NAME)
     public LocaleResolver localeResolver(I18nProperties properties) {
         return new ShopLocaleResolver(properties);
+    }
+
+    @Bean
+    public Messages messages(MessageSource messageSource) {
+        return new Messages(messageSource);
     }
 }

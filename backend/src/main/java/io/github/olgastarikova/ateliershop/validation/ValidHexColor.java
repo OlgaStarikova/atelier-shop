@@ -23,7 +23,7 @@ public @interface ValidHexColor {
 
     String REGEXP = "^#[0-9a-fA-F]{6}$";
 
-    String message() default "must be a color in the #RRGGBB format, e.g. #046307";
+    String message() default "{validation.hex}";
 
     Class<?>[] groups() default {};
 

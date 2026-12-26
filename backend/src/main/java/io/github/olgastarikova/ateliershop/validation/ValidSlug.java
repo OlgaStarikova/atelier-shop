@@ -28,8 +28,7 @@ public @interface ValidSlug {
 
     String REGEXP = "^[a-z0-9]+(-[a-z0-9]+)*$";
 
-    String message() default "must be lowercase Latin letters and digits separated by hyphens,"
-            + " up to 120 characters";
+    String message() default "{validation.slug}";
 
     Class<?>[] groups() default {};
 

@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
  */
 public class ConflictException extends AppException {
 
-    public ConflictException(String message) {
-        super(HttpStatus.CONFLICT, message);
+    public ConflictException(ErrorMessage message, Object... args) {
+        super(HttpStatus.CONFLICT, message, args);
     }
 }

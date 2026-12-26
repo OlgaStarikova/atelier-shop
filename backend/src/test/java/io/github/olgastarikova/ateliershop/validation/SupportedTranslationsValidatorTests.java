@@ -3,6 +3,7 @@ package io.github.olgastarikova.ateliershop.validation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.olgastarikova.ateliershop.i18n.I18nProperties;
+import io.github.olgastarikova.ateliershop.i18n.Messages;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorFactory;
 import jakarta.validation.ConstraintViolation;
@@ -13,11 +14,16 @@ import jakarta.validation.ValidatorFactory;
 import jakarta.validation.constraints.NotBlank;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.support.ResourceBundleMessageSource;
 
 class SupportedTranslationsValidatorTests {
 
@@ -29,7 +35,7 @@ class SupportedTranslationsValidatorTests {
 
     @BeforeAll
     static void createValidator() {
-        // the same as Spring does: the validator gets I18nProperties through its constructor
+        // the same as Spring does: the validator gets its parts through the constructor
         var configuration = Validation.byDefaultProvider().configure();
         ConstraintValidatorFactory defaults = configuration.getDefaultConstraintValidatorFactory();
         factory = configuration.constraintValidatorFactory(new ConstraintValidatorFactory() {
@@ -37,7 +43,7 @@ class SupportedTranslationsValidatorTests {
             @SuppressWarnings("unchecked")
             public <T extends ConstraintValidator<?, ?>> T getInstance(Class<T> key) {
                 return key == SupportedTranslationsValidator.class
-                        ? (T) new SupportedTranslationsValidator(PROPERTIES)
+                        ? (T) new SupportedTranslationsValidator(PROPERTIES, errorTexts())
                         : defaults.getInstance(key);
             }
 
@@ -47,6 +53,24 @@ class SupportedTranslationsValidatorTests {
             }
         }).buildValidatorFactory();
         validator = factory.getValidator();
+    }
+
+    private static Messages errorTexts() {
+        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
+        source.setBasename("messages");
+        source.setDefaultEncoding("UTF-8");
+        source.setFallbackToSystemLocale(false);
+        return new Messages(source);
+    }
+
+    @BeforeEach
+    void useEnglish() {
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+    }
+
+    @AfterEach
+    void resetLanguage() {
+        LocaleContextHolder.resetLocaleContext();
     }
 
     @AfterAll

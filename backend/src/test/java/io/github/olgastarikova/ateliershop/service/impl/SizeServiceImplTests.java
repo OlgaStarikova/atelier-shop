@@ -30,7 +30,7 @@ class SizeServiceImplTests {
 
         assertThatThrownBy(() -> service.create(REQUEST))
                 .isInstanceOf(ConflictException.class)
-                .hasMessage("Code is already used by another size: " + REQUEST.code());
+                .hasMessage("size.code-taken [" + REQUEST.code() + "]");
     }
 
     @Test

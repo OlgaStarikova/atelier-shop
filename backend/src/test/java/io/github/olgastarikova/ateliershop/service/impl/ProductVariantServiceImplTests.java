@@ -56,10 +56,10 @@ class ProductVariantServiceImplTests {
 
         assertThatThrownBy(() -> service.create(1L, REQUEST))
                 .isInstanceOf(ConflictException.class)
-                .hasMessage("SKU is already used by another variant: A-1");
+                .hasMessage("variant.sku-taken [A-1]");
         assertThatThrownBy(() -> service.update(1L, 7L, REQUEST))
                 .isInstanceOf(ConflictException.class)
-                .hasMessage("SKU is already used by another variant: A-1");
+                .hasMessage("variant.sku-taken [A-1]");
     }
 
     @Test

@@ -6,6 +6,7 @@ import io.github.olgastarikova.ateliershop.exception.BadRequestException;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.exception.ConstraintViolations;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
+import io.github.olgastarikova.ateliershop.exception.ErrorMessage;
 import io.github.olgastarikova.ateliershop.mapper.ProductVariantMapper;
 import io.github.olgastarikova.ateliershop.model.Color;
 import io.github.olgastarikova.ateliershop.model.Product;
@@ -41,13 +42,13 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         Product product = lockProduct(productId);
         // shared locks: the size and color cannot be deleted until this variant is committed
         Size size = sizeRepository.findByIdForShare(request.sizeId()).orElseThrow(
-                () -> new BadRequestException("Size not found: " + request.sizeId()));
+                () -> new BadRequestException(ErrorMessage.SIZE_NOT_FOUND, request.sizeId()));
         Color color = colorRepository.findByIdForShare(request.colorId()).orElseThrow(
-                () -> new BadRequestException("Color not found: " + request.colorId()));
+                () -> new BadRequestException(ErrorMessage.COLOR_NOT_FOUND, request.colorId()));
         if (variantRepository.existsByProductIdAndSizeIdAndColorId(
                 productId, size.getId(), color.getId())) {
-            throw new ConflictException("The product already has a variant with size "
-                    + size.getCode() + " and color " + color.getCode());
+            throw new ConflictException(
+                    ErrorMessage.VARIANT_ALREADY_EXISTS, size.getCode(), color.getCode());
         }
         if (request.sku() != null && variantRepository.existsBySku(request.sku())) {
             throw skuTaken(request.sku());
@@ -69,9 +70,8 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         Size size = variant.getSize();
         Color color = variant.getColor();
         if (!size.getId().equals(request.sizeId()) || !color.getId().equals(request.colorId())) {
-            throw new ConflictException("The size and color of an existing variant cannot be"
-                    + " changed (current: size " + size.getCode()
-                    + ", color " + color.getCode() + ")");
+            throw new ConflictException(
+                    ErrorMessage.VARIANT_SIZE_COLOR_IMMUTABLE, size.getCode(), color.getCode());
         }
         if (request.sku() != null
                 && variantRepository.existsBySkuAndIdNot(request.sku(), variantId)) {
@@ -95,13 +95,13 @@ public class ProductVariantServiceImpl implements ProductVariantService {
 
     private Product lockProduct(Long productId) {
         return productRepository.findByIdForUpdate(productId).orElseThrow(
-                () -> new EntityNotFoundException("Product not found: " + productId));
+                () -> new EntityNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, productId));
     }
 
     /** A variant of another product is not found either. */
     private ProductVariant findOrThrow(Long productId, Long variantId) {
         return variantRepository.findByIdAndProductId(variantId, productId).orElseThrow(
-                () -> new EntityNotFoundException("Variant not found: " + variantId));
+                () -> new EntityNotFoundException(ErrorMessage.VARIANT_NOT_FOUND, variantId));
     }
 
     private static void apply(ProductVariant variant, VariantRequestDto request) {
@@ -123,6 +123,6 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     }
 
     private static ConflictException skuTaken(String sku) {
-        return new ConflictException("SKU is already used by another variant: " + sku);
+        return new ConflictException(ErrorMessage.VARIANT_SKU_TAKEN, sku);
     }
 }

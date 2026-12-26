@@ -6,6 +6,7 @@ import io.github.olgastarikova.ateliershop.dto.size.SizeRequestDto;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.exception.ConstraintViolations;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
+import io.github.olgastarikova.ateliershop.exception.ErrorMessage;
 import io.github.olgastarikova.ateliershop.mapper.SizeMapper;
 import io.github.olgastarikova.ateliershop.model.Size;
 import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
@@ -63,8 +64,7 @@ public class SizeServiceImpl implements SizeService {
     public SizeAdminDto update(Long id, SizeRequestDto request) {
         Size size = findOrThrow(id);
         if (!size.getCode().equals(request.code())) {
-            throw new ConflictException("The code of an existing size cannot be changed"
-                    + " (current code: " + size.getCode() + ")");
+            throw new ConflictException(ErrorMessage.SIZE_CODE_IMMUTABLE, size.getCode());
         }
         apply(size, request);
         return sizeMapper.toAdminDto(size);
@@ -75,8 +75,7 @@ public class SizeServiceImpl implements SizeService {
     public void delete(Long id) {
         Size size = sizeRepository.findByIdForUpdate(id).orElseThrow(() -> notFound(id));
         if (variantRepository.existsBySizeId(id)) {
-            throw new ConflictException("The size is used in product variants and cannot be"
-                    + " deleted: " + size.getCode());
+            throw new ConflictException(ErrorMessage.SIZE_IN_USE, size.getCode());
         }
         size.setDeleted(true);
     }
@@ -87,7 +86,7 @@ public class SizeServiceImpl implements SizeService {
     }
 
     private static EntityNotFoundException notFound(Long id) {
-        return new EntityNotFoundException("Size not found: " + id);
+        return new EntityNotFoundException(ErrorMessage.SIZE_NOT_FOUND, id);
     }
 
     private static void apply(Size size, SizeRequestDto request) {
@@ -108,6 +107,6 @@ public class SizeServiceImpl implements SizeService {
     }
 
     private static ConflictException codeTaken(String code) {
-        return new ConflictException("Code is already used by another size: " + code);
+        return new ConflictException(ErrorMessage.SIZE_CODE_TAKEN, code);
     }
 }

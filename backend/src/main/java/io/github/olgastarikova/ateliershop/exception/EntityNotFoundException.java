@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 
 public class EntityNotFoundException extends AppException {
 
-    public EntityNotFoundException(String message) {
-        super(HttpStatus.NOT_FOUND, message);
+    public EntityNotFoundException(ErrorMessage message, Object... args) {
+        super(HttpStatus.NOT_FOUND, message, args);
     }
 }

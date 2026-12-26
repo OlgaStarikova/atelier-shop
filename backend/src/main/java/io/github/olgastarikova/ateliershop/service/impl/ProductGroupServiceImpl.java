@@ -4,6 +4,7 @@ import io.github.olgastarikova.ateliershop.dto.product.ProductAdminDto;
 import io.github.olgastarikova.ateliershop.exception.BadRequestException;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
+import io.github.olgastarikova.ateliershop.exception.ErrorMessage;
 import io.github.olgastarikova.ateliershop.model.Product;
 import io.github.olgastarikova.ateliershop.model.ProductGroup;
 import io.github.olgastarikova.ateliershop.repository.ProductRepository;
@@ -37,22 +38,19 @@ public class ProductGroupServiceImpl implements ProductGroupService {
             throw notFound(id);
         }
         if (id.equals(otherId)) {
-            throw new BadRequestException("A product cannot be linked to itself: " + id);
+            throw new BadRequestException(ErrorMessage.PRODUCT_LINK_TO_ITSELF, id);
         }
         Product other = products.get(otherId);
         if (other == null) {
-            throw new BadRequestException("Product not found: " + otherId);
+            throw new BadRequestException(ErrorMessage.PRODUCT_NOT_FOUND, otherId);
         }
         ProductGroup group = product.getGroup();
         ProductGroup otherGroup = other.getGroup();
         if (group == null || otherGroup == null) {
             productGroups.join(group == null ? otherGroup : group, List.of(id, otherId));
         } else if (!group.getId().equals(otherGroup.getId())) {
-            throw new ConflictException("Cannot link " + product.getSlug() + " and "
-                    + other.getSlug() + ": each is already linked to other products as the same"
-                    + " model. If you chose the wrong product, pick another one. If they really"
-                    + " are the same model, unlink one of them from its current products first,"
-                    + " then link them again");
+            throw new ConflictException(
+                    ErrorMessage.PRODUCT_ALREADY_LINKED, product.getSlug(), other.getSlug());
         }
         return productService.getForAdmin(id);
     }
@@ -65,12 +63,11 @@ public class ProductGroupServiceImpl implements ProductGroupService {
             throw notFound(id);
         }
         if (!productGroups.leave(id)) {
-            throw new EntityNotFoundException(
-                    "The product is not linked to other fabrics: " + id);
+            throw new EntityNotFoundException(ErrorMessage.PRODUCT_NOT_LINKED, id);
         }
     }
 
     private static EntityNotFoundException notFound(Long id) {
-        return new EntityNotFoundException("Product not found: " + id);
+        return new EntityNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, id);
     }
 }

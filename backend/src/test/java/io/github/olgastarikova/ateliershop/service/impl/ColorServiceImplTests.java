@@ -34,7 +34,7 @@ class ColorServiceImplTests {
 
         assertThatThrownBy(() -> service.create(REQUEST))
                 .isInstanceOf(ConflictException.class)
-                .hasMessage("Code is already used by another color: " + REQUEST.code());
+                .hasMessage("color.code-taken [" + REQUEST.code() + "]");
     }
 
     @Test

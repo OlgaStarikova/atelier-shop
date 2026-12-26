@@ -120,7 +120,8 @@ Package `io.github.olgastarikova.ateliershop`: `controller`, `service` (interfac
 - **Soft delete:** set the flag, do not call `repository.delete()` (that also drops element-collection
   translations).
 - **Errors:** an unknown id in a request body is `BadRequestException` (400), an unknown id in the
-  path is 404. Everything goes through the global exception handler.
+  path is 404. Everything goes through the global exception handler. Error texts go through
+  `ErrorMessage`, in `messages.properties` and `messages_ru.properties` at once.
 - **Security:** public catalogue GETs are listed in `SecurityConfig.PUBLIC_GET_PATHS`.
 - Money is `BigDecimal`. Do not log request arguments at INFO (passwords, personal data, GDPR).
 - Spring Boot 4 specifics: Jackson 3 (`tools.jackson`), `@MockitoBean`, Security 7 lambda DSL.

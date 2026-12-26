@@ -25,8 +25,7 @@ public @interface ValidSizeCode {
 
     String REGEXP = "^[A-Z0-9]+(_[A-Z0-9]+)*$";
 
-    String message() default "must be uppercase Latin letters and digits separated by underscores,"
-            + " up to 20 characters";
+    String message() default "{validation.size-code}";
 
     Class<?>[] groups() default {};
 

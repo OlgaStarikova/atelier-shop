@@ -586,11 +586,11 @@ class ProductVariantIntegrationTests {
         assertThat(secondWaitsForFirst(() -> colorService.delete(color),
                 () -> variantService.create(item.id, request)))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("Color not found: " + color);
+                .hasMessage("color.not-found [" + color + "]");
         assertThat(secondWaitsForFirst(() -> sizeService.delete(size),
                 () -> variantService.create(item.id, request)))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("Size not found: " + size);
+                .hasMessage("size.not-found [" + size + "]");
     }
 
     @Test

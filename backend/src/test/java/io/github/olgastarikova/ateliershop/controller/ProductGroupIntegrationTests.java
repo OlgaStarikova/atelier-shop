@@ -456,7 +456,7 @@ class ProductGroupIntegrationTests {
         assertThat(secondWaitsForFirst(() -> productService.delete(a), NOTHING,
                 () -> groupService.link(c, a)))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessage("Product not found: " + a);
+                .hasMessage("product.not-found [" + a + "]");
         expectAlone(c);
     }
 

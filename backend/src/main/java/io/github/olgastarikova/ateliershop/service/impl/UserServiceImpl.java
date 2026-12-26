@@ -2,6 +2,7 @@ package io.github.olgastarikova.ateliershop.service.impl;
 
 import io.github.olgastarikova.ateliershop.dto.user.UserRegistrationRequestDto;
 import io.github.olgastarikova.ateliershop.dto.user.UserResponseDto;
+import io.github.olgastarikova.ateliershop.exception.ErrorMessage;
 import io.github.olgastarikova.ateliershop.exception.RegistrationException;
 import io.github.olgastarikova.ateliershop.mapper.UserMapper;
 import io.github.olgastarikova.ateliershop.model.Role.RoleName;
@@ -34,7 +35,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDto register(UserRegistrationRequestDto request) {
         String email = request.email(); // already normalized by the DTO
         if (userRepository.existsByEmail(email)) {
-            throw new RegistrationException("A user with this email is already registered");
+            throw new RegistrationException(ErrorMessage.USER_EMAIL_TAKEN);
         }
         User user = newUser(email, request.password(), request.firstName(), request.lastName(),
                 RoleName.USER);
@@ -42,7 +43,7 @@ public class UserServiceImpl implements UserService {
             return userMapper.toDto(userRepository.save(user));
         } catch (DataIntegrityViolationException e) {
             // two registrations with the same email at the same moment: ux_users_email wins
-            throw new RegistrationException("A user with this email is already registered");
+            throw new RegistrationException(ErrorMessage.USER_EMAIL_TAKEN);
         }
     }
 

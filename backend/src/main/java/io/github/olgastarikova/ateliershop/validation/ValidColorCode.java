@@ -23,8 +23,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ValidColorCode {
 
-    String message() default "must be lowercase Latin letters and digits separated by hyphens,"
-            + " up to 50 characters";
+    String message() default "{validation.color-code}";
 
     Class<?>[] groups() default {};
 

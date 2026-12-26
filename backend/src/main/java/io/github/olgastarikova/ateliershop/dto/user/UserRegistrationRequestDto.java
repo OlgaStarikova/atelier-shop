@@ -6,13 +6,14 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-@FieldMatch(first = "password", second = "repeatPassword", message = "passwords do not match")
+@FieldMatch(first = "password", second = "repeatPassword",
+        message = "{validation.passwords-mismatch}")
 public record UserRegistrationRequestDto(
         @NotBlank @Email @Size(max = 254)
         String email,
 
         // bcrypt ignores everything after 72 bytes
-        @NotBlank @Size(min = 8, max = 72)
+        @NotBlank @Size(min = 8, max = 72, message = "{validation.password-size}")
         String password,
 
         @NotBlank
