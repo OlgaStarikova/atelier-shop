@@ -1,0 +1,48 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-create-product-groups
+      author: Olha Starykova
+      changes:
+        # products of one group are the same model in different fabrics;
+        # a group has no data of its own and is deleted with its last pair
+        - createTable:
+            tableName: product_groups
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_product_groups
+        # NULL: the model exists in one fabric only
+        - addColumn:
+            tableName: products
+            columns:
+              - column:
+                  name: group_id
+                  type: bigint
+        - addForeignKeyConstraint:
+            constraintName: fk_products_group
+            baseTableName: products
+            baseColumnNames: group_id
+            referencedTableName: product_groups
+            referencedColumnNames: id
+        - createIndex:
+            tableName: products
+            indexName: idx_products_group_id
+            columns:
+              - column:
+                  name: group_id
+      rollback:
+        - dropIndex:
+            tableName: products
+            indexName: idx_products_group_id
+        - dropForeignKeyConstraint:
+            baseTableName: products
+            constraintName: fk_products_group
+        - dropColumn:
+            tableName: products
+            columnName: group_id
+        - dropTable:
+            tableName: product_groups

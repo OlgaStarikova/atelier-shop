@@ -100,6 +100,21 @@ class LiquibaseMigrationTests {
     }
 
     @Test
+    void productGroupMustExist() {
+        Long categoryId = jdbcTemplate.queryForObject(
+                "insert into categories (slug) values ('fk-group') returning id", Long.class);
+        try {
+            assertThatThrownBy(() -> jdbcTemplate.update("insert into products"
+                    + " (category_id, slug, base_price, group_id) values (?, 'fk-group', 10, 0)",
+                    categoryId))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("fk_products_group");
+        } finally {
+            jdbcTemplate.update("delete from categories where id = ?", categoryId);
+        }
+    }
+
+    @Test
     void variantsAreUniqueAmongNonDeletedOnesAndStockIsNotNegative() {
         Long categoryId = jdbcTemplate.queryForObject(
                 "insert into categories (slug) values ('ck-variants') returning id", Long.class);

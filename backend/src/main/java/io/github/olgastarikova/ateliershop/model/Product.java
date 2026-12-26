@@ -25,7 +25,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 /**
  * A model sewn from a particular fabric. The same model in another fabric is another
- * product (linked in TZ 2.6). Starts as a draft: hidden until the admin publishes it.
+ * product, linked through the group. Starts as a draft: hidden until the admin publishes it.
  */
 @Entity
 @Getter
@@ -43,6 +43,11 @@ public class Product {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
+
+    /** The same model in other fabrics; null if there are none. Changed by ProductGroups only. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_id")
+    private ProductGroup group;
 
     // uniqueness: partial index ux_products_slug (only among non-deleted products)
     @Column(nullable = false, length = 120)

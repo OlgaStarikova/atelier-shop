@@ -98,6 +98,17 @@ class OpenApiTests {
     }
 
     @Test
+    void groupEndpointsNeedATokenAndHaveNoLanguage() throws Exception {
+        String group = "$.paths['/products/{id}/group']";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(group + ".post.security").doesNotExist())
+                .andExpect(jsonPath(group + ".post.parameters[*].name").value(contains("id")))
+                .andExpect(jsonPath(group + ".delete.security").doesNotExist())
+                .andExpect(jsonPath(group + ".delete.parameters[*].name").value(contains("id")));
+    }
+
+    @Test
     void swaggerUiIsPublic() throws Exception {
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk());

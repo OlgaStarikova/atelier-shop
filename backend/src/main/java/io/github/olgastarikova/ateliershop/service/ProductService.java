@@ -26,7 +26,7 @@ public interface ProductService {
     /** Full replacement, the same rules as create. Publication state is not changed. */
     ProductAdminDto update(Long id, ProductRequestDto request);
 
-    /** Soft delete, together with the variants. */
+    /** Soft delete, together with the variants; the product leaves its group. */
     void delete(Long id);
 
     /** Shows the product; sets the first publication date once. 409 if it is not ready. */

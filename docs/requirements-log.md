@@ -19,6 +19,7 @@ account when the stage is detailed; **Open** — no answer yet.
 | 4 | What is a review written for? | For a group of models (the same model in other fabrics), not for a single product. The designer groups the products herself (2026-11-27). | Groups: planned for stage 2 (2.6). Reviews: planned for stage 3 (3.6) |
 | 5 | Who counts as a "verified buyer", and how many reviews can one leave? | [unclear: the notes say "bought any product of the group; one review per user per group", but do not say whether this is the client's answer or our proposal] | Open — decide before 3.6 |
 | 20 | How is a print or a multicolour fabric shown in the colour picker? | A swatch of its dominant colour is enough, no separate icon (2026-12-26). | Step 2.4: every colour has one swatch value |
+| 21 | Are tags or collections needed, where one product can be in several at once ("Summer", "Gifts")? | Yes (2026-12-26). They are separate from the groups of one model in other fabrics, where a product is in one group only. | Planned for stage 2, after the filters (2.9) |
 
 ## Made-to-measure
 
