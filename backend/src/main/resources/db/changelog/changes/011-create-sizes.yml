@@ -1,0 +1,93 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-create-sizes
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: sizes
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_sizes
+              # shown as is; only ONE_SIZE is translated, by the frontend
+              - column:
+                  name: code
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              # S before M: the code itself cannot be sorted that way
+              - column:
+                  name: sort_order
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_deleted
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        # code is unique only among active sizes: a deleted one frees its code
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_sizes_code ON sizes (code)
+              WHERE is_deleted = false
+        - sql:
+            sql: >-
+              ALTER TABLE sizes ADD CONSTRAINT ck_sizes_code
+              CHECK (code ~ '^[A-Z0-9]+(_[A-Z0-9]+)*$')
+        # the standard sizes of the shop, everything else is made to measure;
+        # no explicit id: identity generates it, steps of 10 leave room for new sizes
+        - insert:
+            tableName: sizes
+            columns:
+              - column:
+                  name: code
+                  value: S
+              - column:
+                  name: sort_order
+                  valueNumeric: 10
+        - insert:
+            tableName: sizes
+            columns:
+              - column:
+                  name: code
+                  value: M
+              - column:
+                  name: sort_order
+                  valueNumeric: 20
+        - insert:
+            tableName: sizes
+            columns:
+              - column:
+                  name: code
+                  value: L
+              - column:
+                  name: sort_order
+                  valueNumeric: 30
+        - insert:
+            tableName: sizes
+            columns:
+              - column:
+                  name: code
+                  value: XL
+              - column:
+                  name: sort_order
+                  valueNumeric: 40
+        - insert:
+            tableName: sizes
+            columns:
+              - column:
+                  name: code
+                  value: ONE_SIZE
+              - column:
+                  name: sort_order
+                  valueNumeric: 50
+      rollback:
+        - dropTable:
+            tableName: sizes

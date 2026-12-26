@@ -1,0 +1,34 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-create-color-translations
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: color_translations
+            columns:
+              - column:
+                  name: color_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_color_translations_color
+                    referencedTableName: colors
+                    referencedColumnNames: id
+              - column:
+                  name: locale
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+        # color_id is the leading column, so no extra index
+        - addPrimaryKey:
+            tableName: color_translations
+            columnNames: color_id, locale
+            constraintName: pk_color_translations
+      rollback:
+        - dropTable:
+            tableName: color_translations

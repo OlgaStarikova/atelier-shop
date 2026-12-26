@@ -1,0 +1,38 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-insert-dev-colors
+      author: Olha Starykova
+      # demo data: runs only with LIQUIBASE_CONTEXTS=dev (see spring.liquibase.contexts)
+      context: dev
+      preConditions:
+        # never mix demo colors with real ones
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM colors
+      changes:
+        - sql:
+            sql: >-
+              INSERT INTO colors (code, hex, sort_order) VALUES
+              ('black', '#000000', 10),
+              ('white', '#FFFFFF', 20),
+              ('sand', '#D8C3A5', 30),
+              ('emerald', '#046307', 40)
+        - sql:
+            sql: >-
+              INSERT INTO color_translations (color_id, locale, name)
+              SELECT c.id, t.locale, t.name
+              FROM colors c JOIN (VALUES
+              ('black', 'en', 'Black'), ('black', 'ru', 'Чёрный'),
+              ('white', 'en', 'White'), ('white', 'ru', 'Белый'),
+              ('sand', 'en', 'Sand'), ('sand', 'ru', 'Песочный'),
+              ('emerald', 'en', 'Emerald'), ('emerald', 'ru', 'Изумрудный')
+              ) AS t (code, locale, name) ON t.code = c.code
+      rollback:
+        - sql:
+            sql: >-
+              DELETE FROM color_translations WHERE color_id IN
+              (SELECT id FROM colors WHERE code IN ('black', 'white', 'sand', 'emerald'))
+        - sql:
+            sql: >-
+              DELETE FROM colors WHERE code IN ('black', 'white', 'sand', 'emerald')

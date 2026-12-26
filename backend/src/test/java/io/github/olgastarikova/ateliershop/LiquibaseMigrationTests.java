@@ -70,4 +70,33 @@ class LiquibaseMigrationTests {
         }
     }
 
+    @Test
+    void standardSizesAreSeededAndDemoColorsAreNot() {
+        assertThat(jdbcTemplate.queryForList(
+                "select code from sizes order by sort_order", String.class))
+                .containsExactly("S", "M", "L", "XL", "ONE_SIZE");
+        assertThat(jdbcTemplate.queryForList("""
+                select id from databasechangelog
+                where id in ('011-create-sizes', '012-insert-dev-colors')
+                """, String.class))
+                .containsExactly("011-create-sizes");
+    }
+
+    @Test
+    void databaseRejectsMalformedColorsAndSizes() {
+        String color = "insert into colors (code, hex) values (?, ?)";
+        assertThatThrownBy(() -> jdbcTemplate.update(color, "short-hex", "#12345"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_colors_hex");
+        assertThatThrownBy(() -> jdbcTemplate.update(color, "lower-hex", "#abcdef"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_colors_hex");
+        assertThatThrownBy(() -> jdbcTemplate.update(color, "Emerald", "#046307"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_colors_code");
+        assertThatThrownBy(() -> jdbcTemplate.update("insert into sizes (code) values ('xl')"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_sizes_code");
+    }
+
 }

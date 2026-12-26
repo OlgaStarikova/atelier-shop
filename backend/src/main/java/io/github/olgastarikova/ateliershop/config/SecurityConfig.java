@@ -42,7 +42,8 @@ public class SecurityConfig {
      */
     private static final String[] PUBLIC_GET_PATHS = {
         "/categories", "/categories/*",
-        "/products", "/products/*"
+        "/products", "/products/*",
+        "/colors", "/sizes"
     };
 
     /** bcrypt by default; the {id} prefix in the hash lets us change the algorithm later. */

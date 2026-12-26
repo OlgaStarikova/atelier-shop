@@ -93,6 +93,7 @@ cp .env.sample .env              # PowerShell: Copy-Item .env.sample .env
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | no | first admin account, created on startup if missing; without it there is no admin |
 
 The other keys in `.env.sample` already have working values.
+`LIQUIBASE_CONTEXTS` stays empty; set it to `dev` to get demo colors in an empty database.
 
 ### 2a. Everything in Docker
 

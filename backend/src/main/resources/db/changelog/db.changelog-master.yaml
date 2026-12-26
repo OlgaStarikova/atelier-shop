@@ -15,3 +15,11 @@ databaseChangeLog:
       file: db/changelog/changes/007-create-products.yml
   - include:
       file: db/changelog/changes/008-create-product-translations.yml
+  - include:
+      file: db/changelog/changes/009-create-colors.yml
+  - include:
+      file: db/changelog/changes/010-create-color-translations.yml
+  - include:
+      file: db/changelog/changes/011-create-sizes.yml
+  - include:
+      file: db/changelog/changes/012-insert-dev-colors.yml

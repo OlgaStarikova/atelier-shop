@@ -1,0 +1,57 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-create-colors
+      author: Olha Starykova
+      changes:
+        - createTable:
+            tableName: colors
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_colors
+              # Latin, the same for all languages; names live in color_translations
+              - column:
+                  name: code
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              # swatch on the site; for a print, its dominant color
+              - column:
+                  name: hex
+                  type: char(7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sort_order
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_deleted
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        # code is unique only among active colors: a deleted one frees its code
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_colors_code ON colors (code)
+              WHERE is_deleted = false
+        # the same rules as the API validation, in case data comes from elsewhere
+        - sql:
+            sql: >-
+              ALTER TABLE colors ADD CONSTRAINT ck_colors_code
+              CHECK (code ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
+        # one spelling per color: the API converts to upper case
+        - sql:
+            sql: >-
+              ALTER TABLE colors ADD CONSTRAINT ck_colors_hex
+              CHECK (hex ~ '^#[0-9A-F]{6}$')
+      rollback:
+        - dropTable:
+            tableName: colors

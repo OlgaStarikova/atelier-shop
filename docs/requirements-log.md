@@ -14,10 +14,11 @@ account when the stage is detailed; **Open** — no answer yet.
 | # | Question | Client's answer | Where reflected / status |
 |---|---|---|---|
 | 1 | Which languages does the site need? | English and Russian; Latvian is not needed for now (2026-11-27). | Moved to TZ, step 2.1 ✅ |
-| 2 | Which standard sizes are there? | S, M, L, XL. Anything larger or smaller is made-to-measure (2026-11-27). A "one size" option is needed too (2026-11-28). | Planned for stage 2 (2.4, size dictionary) |
-| 3 | Do larger sizes cost more? | No: there are no large standard sizes, so there is no size surcharge. Variant price = the product's base price (2026-11-27). | Planned for stage 2 (2.4 and 2.5). TZ still describes a size surcharge: remove it before 2.4 |
+| 2 | Which standard sizes are there? | S, M, L, XL. Anything larger or smaller is made-to-measure (2026-11-27). A "one size" option is needed too (2026-11-28). | Moved to TZ, step 2.4 |
+| 3 | Do larger sizes cost more? | No: there are no large standard sizes, so there is no size surcharge. Variant price = the product's base price (2026-11-27). | Moved to TZ, steps 2.4 and 2.5: no size surcharge |
 | 4 | What is a review written for? | For a group of models (the same model in other fabrics), not for a single product. The designer groups the products herself (2026-11-27). | Groups: planned for stage 2 (2.6). Reviews: planned for stage 3 (3.6) |
 | 5 | Who counts as a "verified buyer", and how many reviews can one leave? | [unclear: the notes say "bought any product of the group; one review per user per group", but do not say whether this is the client's answer or our proposal] | Open — decide before 3.6 |
+| 20 | How is a print or a multicolour fabric shown in the colour picker? | A swatch of its dominant colour is enough, no separate icon (2026-12-26). | Step 2.4: every colour has one swatch value |
 
 ## Made-to-measure
 

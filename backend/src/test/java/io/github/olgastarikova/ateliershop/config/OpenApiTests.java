@@ -65,6 +65,22 @@ class OpenApiTests {
     }
 
     @Test
+    void dictionariesAreDocumentedAsPublicListsWithAdminWriting() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/colors'].get.security").value(empty()))
+                .andExpect(jsonPath("$.paths['/colors'].get.parameters[*].name")
+                        .value(contains("lang")))
+                .andExpect(jsonPath("$.paths['/sizes'].get.security").value(empty()))
+                // size codes are not translated
+                .andExpect(jsonPath("$.paths['/sizes'].get.parameters").doesNotExist())
+                .andExpect(jsonPath("$.paths['/colors'].post").exists())
+                .andExpect(jsonPath("$.paths['/colors'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/sizes'].post").exists())
+                .andExpect(jsonPath("$.paths['/sizes'].post.security").doesNotExist());
+    }
+
+    @Test
     void swaggerUiIsPublic() throws Exception {
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk());

@@ -50,7 +50,7 @@ Spring Boot 3.5 (остання 3.x) втратив безкоштовну пі�
 | Пошук і фільтри | book-store | `repository/Specification*`, `BookSpecificationBuilder`, `spec/*` | ✅ механізм лишаємо, провайдери пишемо нові: ціна, розмір, колір, категорія з підкатегоріями |
 | Кошик | book-store | `ShoppingCart`, `CartItem`, `CartServiceImpl`, `ShoppingCartController`, мапери | 🔧 `CartItem` → посилання на `ProductVariant`, перевірка залишків, виправити дірку в `deleteById` (2.2) |
 | Замовлення | book-store | `Order`, `OrderItem`, `OrderServiceImpl`, `OrderMapper.cartToOrder` | 🔧 основа правильна: ціна береться з БД. Додати знімок назви, розміру і кольору, нові статуси, доставку |
-| Варіанти товару | food-order | `dishes_sizes_prices`, `DishSizePrice` | ✏️ ідея для `ProductVariant(size, color, stock)`. Ціна у нас не зберігається у варіанті: `base_price` товару + націнка великого розміру з довідника (%); за індивідуальними мірками — ціна «від», остаточну підтверджує модельєрка |
+| Варіанти товару | food-order | `dishes_sizes_prices`, `DishSizePrice` | ✏️ ідея для `ProductVariant(size, color, stock)`. Ціна у нас не зберігається у варіанті: ціна = `base_price` товару; за індивідуальними мірками — ціна «від», остаточну підтверджує модельєрка |
 | Знімок даних у рядку замовлення | food-order | `order_item_ingreds` (назва і ціна значенням, не FK) | ✏️ ідея для `order_items` |
 | Підсумки в `BigDecimal` | book-store `OrderMapper.getTotal` | | ✅ (у food-order логіка з помилками, звідти не брати) |
 | Stripe Checkout | car-sharing | `StripeService`, `Payment`, `PaymentServiceImpl`, `PaymentController` | 🔧 суттєво переробити (2.3): переводити суми в центи, додати webhook, кілька LineItem, перевіряти власника |
