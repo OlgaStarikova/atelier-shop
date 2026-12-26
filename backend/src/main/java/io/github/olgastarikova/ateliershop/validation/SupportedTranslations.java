@@ -20,7 +20,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface SupportedTranslations {
 
-    String message() default "invalid translations";
+    String message() default "{validation.translations.invalid}";
 
     Class<?>[] groups() default {};
 

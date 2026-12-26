@@ -6,6 +6,7 @@ import io.github.olgastarikova.ateliershop.dto.color.ColorRequestDto;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.exception.ConstraintViolations;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
+import io.github.olgastarikova.ateliershop.exception.ErrorMessage;
 import io.github.olgastarikova.ateliershop.mapper.ColorMapper;
 import io.github.olgastarikova.ateliershop.model.Color;
 import io.github.olgastarikova.ateliershop.model.ColorTranslation;
@@ -62,8 +63,7 @@ public class ColorServiceImpl implements ColorService {
     public ColorAdminDto update(Long id, ColorRequestDto request) {
         Color color = findOrThrow(id);
         if (!color.getCode().equals(request.code())) {
-            throw new ConflictException("The code of an existing color cannot be changed"
-                    + " (current code: " + color.getCode() + ")");
+            throw new ConflictException(ErrorMessage.COLOR_CODE_IMMUTABLE, color.getCode());
         }
         apply(color, request);
         return colorMapper.toAdminDto(color);
@@ -75,8 +75,7 @@ public class ColorServiceImpl implements ColorService {
         // the flag, not repository.delete(): that would also remove the translation rows
         Color color = colorRepository.findByIdForUpdate(id).orElseThrow(() -> notFound(id));
         if (variantRepository.existsByColorId(id)) {
-            throw new ConflictException("The color is used in product variants and cannot be"
-                    + " deleted: " + color.getCode());
+            throw new ConflictException(ErrorMessage.COLOR_IN_USE, color.getCode());
         }
         color.setDeleted(true);
     }
@@ -87,7 +86,7 @@ public class ColorServiceImpl implements ColorService {
     }
 
     private static EntityNotFoundException notFound(Long id) {
-        return new EntityNotFoundException("Color not found: " + id);
+        return new EntityNotFoundException(ErrorMessage.COLOR_NOT_FOUND, id);
     }
 
     private static void apply(Color color, ColorRequestDto request) {
@@ -115,6 +114,6 @@ public class ColorServiceImpl implements ColorService {
     }
 
     private static ConflictException codeTaken(String code) {
-        return new ConflictException("Code is already used by another color: " + code);
+        return new ConflictException(ErrorMessage.COLOR_CODE_TAKEN, code);
     }
 }

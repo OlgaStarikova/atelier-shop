@@ -22,7 +22,7 @@ public @interface FieldMatch {
 
     String second();
 
-    String message() default "fields do not match";
+    String message() default "{validation.fields-mismatch}";
 
     Class<?>[] groups() default {};
 

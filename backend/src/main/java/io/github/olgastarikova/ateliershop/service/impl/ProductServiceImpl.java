@@ -17,6 +17,7 @@ import io.github.olgastarikova.ateliershop.exception.BadRequestException;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.exception.ConstraintViolations;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
+import io.github.olgastarikova.ateliershop.exception.ErrorMessage;
 import io.github.olgastarikova.ateliershop.i18n.I18nProperties;
 import io.github.olgastarikova.ateliershop.i18n.TranslationResolver;
 import io.github.olgastarikova.ateliershop.mapper.ProductMapper;
@@ -36,6 +37,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -99,7 +101,8 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public ProductDto getBySlug(String slug) {
         Product product = productRepository.findWithTranslationsBySlugAndPublishedTrue(slug)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found: " + slug));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        ErrorMessage.PRODUCT_NOT_FOUND, slug));
         CategoryTree tree = loadTree();
         boolean madeToOrder = madeToOrderEffective(product, tree);
         List<Product> others = product.getGroup() == null
@@ -198,11 +201,11 @@ public class ProductServiceImpl implements ProductService {
         String defaultLocale = i18nProperties.defaultLocale();
         if (!product.getTranslations().containsKey(defaultLocale)) {
             throw new ConflictException(
-                    "The product needs a '" + defaultLocale + "' translation to be published");
+                    ErrorMessage.PRODUCT_TRANSLATION_REQUIRED,
+                    defaultLocale, Locale.forLanguageTag(defaultLocale));
         }
         if (!variantRepository.existsByProductId(id)) {
-            throw new ConflictException("The product needs at least one variant"
-                    + " (size and color) to be published");
+            throw new ConflictException(ErrorMessage.PRODUCT_VARIANT_REQUIRED);
         }
         product.setPublished(true);
         if (product.getPublishedAt() == null) {
@@ -224,13 +227,13 @@ public class ProductServiceImpl implements ProductService {
 
     private Product findOrThrow(Long id) {
         return productRepository.findWithTranslationsById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));
+                .orElseThrow(() -> new EntityNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, id));
     }
 
     /** A separate locking query: Postgres cannot lock rows of an outer join with texts. */
     private Product findForUpdate(Long id) {
         if (productRepository.findByIdForUpdate(id).isEmpty()) {
-            throw new EntityNotFoundException("Product not found: " + id);
+            throw new EntityNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, id);
         }
         return findOrThrow(id);
     }
@@ -259,10 +262,10 @@ public class ProductServiceImpl implements ProductService {
      */
     private static Category findLeafCategory(CategoryTree tree, Long categoryId) {
         Category category = tree.find(categoryId).orElseThrow(
-                () -> new BadRequestException("Category not found: " + categoryId));
+                () -> new BadRequestException(ErrorMessage.CATEGORY_NOT_FOUND, categoryId));
         if (!tree.children(categoryId).isEmpty()) {
-            throw new ConflictException("A product can only be in a category without"
-                    + " subcategories: '" + category.getSlug() + "' has some");
+            throw new ConflictException(
+                    ErrorMessage.PRODUCT_CATEGORY_HAS_SUBCATEGORIES, category.getSlug());
         }
         return category;
     }
@@ -299,7 +302,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private static ConflictException slugTaken(String slug) {
-        return new ConflictException("Slug is already used by another product: " + slug);
+        return new ConflictException(ErrorMessage.PRODUCT_SLUG_TAKEN, slug);
     }
 
     private static boolean madeToOrderEffective(Product product, CategoryTree tree) {

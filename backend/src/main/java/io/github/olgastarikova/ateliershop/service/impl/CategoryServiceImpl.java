@@ -8,6 +8,7 @@ import io.github.olgastarikova.ateliershop.dto.category.CategoryTreeDto;
 import io.github.olgastarikova.ateliershop.exception.BadRequestException;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.exception.EntityNotFoundException;
+import io.github.olgastarikova.ateliershop.exception.ErrorMessage;
 import io.github.olgastarikova.ateliershop.i18n.TranslationResolver;
 import io.github.olgastarikova.ateliershop.mapper.CategoryMapper;
 import io.github.olgastarikova.ateliershop.model.Category;
@@ -50,7 +51,8 @@ public class CategoryServiceImpl implements CategoryService {
     public CategoryDto getBySlug(String slug) {
         CategoryTree tree = loadTree();
         Category category = tree.findBySlug(slug)
-                .orElseThrow(() -> new EntityNotFoundException("Category not found: " + slug));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        ErrorMessage.CATEGORY_NOT_FOUND, slug));
         return new CategoryDto(
                 category.getId(),
                 category.getSlug(),
@@ -92,8 +94,7 @@ public class CategoryServiceImpl implements CategoryService {
             throw slugTaken(request.slug());
         }
         if (request.parentId() != null && tree.isSelfOrDescendant(request.parentId(), id)) {
-            throw new ConflictException(
-                    "A category cannot be moved under itself or its subcategory");
+            throw new ConflictException(ErrorMessage.CATEGORY_MOVE_UNDER_ITSELF);
         }
         apply(category, request, findParent(tree, request.parentId()));
         saveAndFlush(category);
@@ -106,12 +107,10 @@ public class CategoryServiceImpl implements CategoryService {
         CategoryTree tree = loadTree();
         Category category = findOrThrow(tree, id);
         if (!tree.children(id).isEmpty()) {
-            throw new ConflictException(
-                    "The category has subcategories: move or delete them first");
+            throw new ConflictException(ErrorMessage.CATEGORY_HAS_SUBCATEGORIES);
         }
         if (productRepository.existsInCategory(id)) {
-            throw new ConflictException(
-                    "The category has products: move or delete them first");
+            throw new ConflictException(ErrorMessage.CATEGORY_HAS_PRODUCTS);
         }
         // the flag, not repository.delete(): that would also remove the translation rows
         category.setDeleted(true);
@@ -123,7 +122,8 @@ public class CategoryServiceImpl implements CategoryService {
 
     private static Category findOrThrow(CategoryTree tree, Long id) {
         return tree.find(id)
-                .orElseThrow(() -> new EntityNotFoundException("Category not found: " + id));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        ErrorMessage.CATEGORY_NOT_FOUND, id));
     }
 
     /**
@@ -135,10 +135,10 @@ public class CategoryServiceImpl implements CategoryService {
             return null;
         }
         Category parent = tree.find(parentId).orElseThrow(
-                () -> new BadRequestException("Parent category not found: " + parentId));
+                () -> new BadRequestException(ErrorMessage.CATEGORY_PARENT_NOT_FOUND, parentId));
         if (productRepository.existsInCategory(parentId)) {
-            throw new ConflictException("The category '" + parent.getSlug()
-                    + "' has products: a subcategory cannot be added to it");
+            throw new ConflictException(
+                    ErrorMessage.CATEGORY_PARENT_HAS_PRODUCTS, parent.getSlug());
         }
         return parent;
     }
@@ -166,7 +166,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     private static ConflictException slugTaken(String slug) {
-        return new ConflictException("Slug is already used by another category: " + slug);
+        return new ConflictException(ErrorMessage.CATEGORY_SLUG_TAKEN, slug);
     }
 
     private CategoryTreeDto toTreeDto(Category category, CategoryTree tree,

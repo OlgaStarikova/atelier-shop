@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.olgastarikova.ateliershop.i18n.I18nConfig;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -27,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 // only the test controller: the real ones need services this slice does not create
 @WebMvcTest(controllers = GlobalExceptionHandlerTests.ThrowingController.class)
-@Import(GlobalExceptionHandlerTests.ThrowingController.class)
+@Import({I18nConfig.class, GlobalExceptionHandlerTests.ThrowingController.class})
 @WithMockUser
 class GlobalExceptionHandlerTests {
 
@@ -43,7 +44,7 @@ class GlobalExceptionHandlerTests {
                 .andExpect(content().contentType(PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("Not Found"))
-                .andExpect(jsonPath("$.detail").value("Product 42 not found"))
+                .andExpect(jsonPath("$.detail").value("Product not found: 42"))
                 .andExpect(jsonPath("$.instance").value("/test/not-found"));
     }
 
@@ -66,7 +67,8 @@ class GlobalExceptionHandlerTests {
     void conflictReturns409Problem() throws Exception {
         mockMvc.perform(get("/test/conflict"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Not enough stock"));
+                .andExpect(jsonPath("$.detail").value("The category has products:"
+                        + " move or delete them first"));
     }
 
     @Test
@@ -78,18 +80,28 @@ class GlobalExceptionHandlerTests {
                 .andExpect(content().string(not(containsString("secret"))));
     }
 
+    @Test
+    void unexpectedErrorInRussianHasNoDetailsEither() throws Exception {
+        mockMvc.perform(get("/test/boom").param("lang", "ru"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.title").value("Internal Server Error"))
+                .andExpect(jsonPath("$.detail")
+                        .value("Внутренняя ошибка сервера. Попробуйте ещё раз позже"))
+                .andExpect(content().string(not(containsString("secret"))));
+    }
+
     /** Nested in a test class, so component scanning of other tests does not pick it up. */
     @RestController
     static class ThrowingController {
 
         @GetMapping("/test/not-found")
         void notFound() {
-            throw new EntityNotFoundException("Product 42 not found");
+            throw new EntityNotFoundException(ErrorMessage.PRODUCT_NOT_FOUND, 42);
         }
 
         @GetMapping("/test/conflict")
         void conflict() {
-            throw new ConflictException("Not enough stock");
+            throw new ConflictException(ErrorMessage.CATEGORY_HAS_PRODUCTS);
         }
 
         @GetMapping("/test/boom")

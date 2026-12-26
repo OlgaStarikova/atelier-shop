@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 
 public class RegistrationException extends AppException {
 
-    public RegistrationException(String message) {
-        super(HttpStatus.CONFLICT, message);
+    public RegistrationException(ErrorMessage message, Object... args) {
+        super(HttpStatus.CONFLICT, message, args);
     }
 }

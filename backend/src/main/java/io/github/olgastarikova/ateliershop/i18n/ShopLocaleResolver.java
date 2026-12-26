@@ -5,7 +5,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.web.servlet.LocaleResolver;
 
 /**
@@ -17,6 +19,12 @@ public class ShopLocaleResolver implements LocaleResolver {
 
     public static final String LANG_PARAM = "lang";
 
+    /**
+     * Longer values are ignored: the JDK lookup time grows with the cube of the length, so
+     * one request with a tag of 7000 characters would take a thread for many seconds.
+     */
+    private static final int MAX_LENGTH = 500;
+
     private final I18nProperties properties;
 
     public ShopLocaleResolver(I18nProperties properties) {
@@ -26,14 +34,27 @@ public class ShopLocaleResolver implements LocaleResolver {
     @Override
     public Locale resolveLocale(HttpServletRequest request) {
         return Locale.forLanguageTag(resolveTag(
-                request.getParameter(LANG_PARAM),
-                request.getHeader(HttpHeaders.ACCEPT_LANGUAGE)));
+                readable(() -> request.getParameter(LANG_PARAM)),
+                readable(() -> request.getHeader(HttpHeaders.ACCEPT_LANGUAGE))));
     }
 
     @Override
     public void setLocale(HttpServletRequest request, HttpServletResponse response, Locale locale) {
         throw new UnsupportedOperationException(
                 "the language comes from each request: use ?lang= or Accept-Language");
+    }
+
+    /**
+     * What cannot be read counts as missing: Tomcat throws if any parameter is badly encoded
+     * ("?x=%ZZ"), Spring Security if a header has forbidden characters. Error responses need
+     * a language too, so an exception here would turn a 401 or 404 into a 500.
+     */
+    private static String readable(Supplier<String> value) {
+        try {
+            return value.get();
+        } catch (IllegalStateException | RequestRejectedException unreadable) {
+            return null;
+        }
     }
 
     String resolveTag(String langParam, String acceptLanguage) {
@@ -47,14 +68,15 @@ public class ShopLocaleResolver implements LocaleResolver {
      * RFC 4647 lookup: "ru-RU" falls back to "ru"; ranges with q=0 are skipped.
      */
     private Optional<String> match(String ranges) {
-        if (ranges == null || ranges.isBlank()) {
+        if (ranges == null || ranges.isBlank() || ranges.length() > MAX_LENGTH) {
             return Optional.empty();
         }
         try {
             List<Locale.LanguageRange> parsed = Locale.LanguageRange.parse(ranges);
             return Optional.ofNullable(Locale.lookupTag(parsed, properties.locales()));
-        } catch (IllegalArgumentException malformed) {
+        } catch (IllegalArgumentException | IndexOutOfBoundsException malformed) {
             // a broken header is the client's problem: answer in the default language
+            // (the JDK parser fails on "-" with IndexOutOfBounds)
             return Optional.empty();
         }
     }

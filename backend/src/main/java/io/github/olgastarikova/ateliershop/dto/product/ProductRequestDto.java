@@ -80,23 +80,21 @@ public record ProductRequestDto(
 
     @JsonIgnore
     @Schema(hidden = true)
-    @AssertTrue(message = "productionDaysMin and productionDaysMax: set both or neither,"
-            + " min must not be greater than max")
+    @AssertTrue(message = "{validation.production-days}")
     public boolean isProductionDays() {
         return isValidRange(productionDaysMin, productionDaysMax);
     }
 
     @JsonIgnore
     @Schema(hidden = true)
-    @AssertTrue(message = "customProductionDaysMin and customProductionDaysMax: set both or"
-            + " neither, min must not be greater than max")
+    @AssertTrue(message = "{validation.custom-production-days}")
     public boolean isCustomProductionDays() {
         return isValidRange(customProductionDaysMin, customProductionDaysMax);
     }
 
     @JsonIgnore
     @Schema(hidden = true)
-    @AssertTrue(message = "a made-to-order product needs productionDaysMin and productionDaysMax")
+    @AssertTrue(message = "{validation.made-to-order-days}")
     public boolean isMadeToOrderDays() {
         return !madeToOrderOrDefault() || productionDaysMin != null;
     }
