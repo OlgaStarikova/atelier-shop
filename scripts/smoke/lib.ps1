@@ -8,19 +8,27 @@ $script:Ok = [string][char]0x2705
 $script:Fail = [string][char]0x274C
 
 # One HTTP call. Body: a hashtable/object (sent as JSON) or a raw JSON string.
+# File: a path, sent as the "file" part of a form together with the Form fields.
+# Path may be a full URL, e.g. of a photo in the storage.
 # Returns @{ Status = 201; Text = '...'; Json = <object or $null> }.
 function Invoke-Api {
     param(
         [Parameter(Mandatory)][string]$Method,
         [Parameter(Mandatory)][string]$Path,
         $Body,
-        [string]$Token
+        [string]$Token,
+        [string]$File,
+        [hashtable]$Form = @{}
     )
     $out = Join-Path $script:WorkDir 'response.tmp'
     $curlArgs = @('-s', '-o', $out, '-w', '%{http_code}', '-X', $Method,
         '-H', 'Accept: application/json')
     if ($Token) {
         $curlArgs += @('-H', "Authorization: Bearer $Token")
+    }
+    if ($File) {
+        $curlArgs += @('-F', "file=@$File")
+        foreach ($name in $Form.Keys) { $curlArgs += @('--form-string', "$name=$($Form[$name])") }
     }
     if ($null -ne $Body) {
         $json = if ($Body -is [string]) { $Body } else { $Body | ConvertTo-Json -Depth 10 }
@@ -30,13 +38,31 @@ function Invoke-Api {
         $curlArgs += @('-H', 'Content-Type: application/json', '--data-binary', "@$in")
     }
     if (Test-Path $out) { Remove-Item $out }
-    $code = & curl.exe @curlArgs ($script:BaseUrl + $Path)
+    $code = & curl.exe @curlArgs $(if ($Path -match '^http') { $Path } else { $script:BaseUrl + $Path })
     $text = if (Test-Path $out) { [System.IO.File]::ReadAllText($out, $script:Utf8) } else { '' }
     $parsed = $null
     if ($text) {
         try { $parsed = $text | ConvertFrom-Json } catch { $parsed = $null }
     }
     return @{ Status = [int]$code; Text = $text; Json = $parsed }
+}
+
+# A test file in the work folder: the signature of the format, then zeros up to the size.
+function New-PhotoFile {
+    param([string]$Name, [byte[]]$Signature, [int]$Size = 100)
+    $bytes = New-Object byte[] $Size
+    [Array]::Copy($Signature, $bytes, $Signature.Length)
+    $path = Join-Path $script:WorkDir $Name
+    [System.IO.File]::WriteAllBytes($path, $bytes)
+    return $path
+}
+
+# Setup, no row in the table: a product needs a photo to be published.
+function Add-Photo {
+    param([Parameter(Mandatory)]$ProductId)
+    $photo = New-PhotoFile -Name 'setup.jpg' -Signature 0xFF, 0xD8, 0xFF
+    $r = Invoke-Api -Method POST -Path "/products/$ProductId/images" -Token $script:AdminToken -File $photo
+    if ($r.Status -ne 201) { throw "Photo not added: $($r.Status) $($r.Text)" }
 }
 
 # A row of the table. Request: who and what, e.g. 'POST /products (USER)'.
@@ -54,10 +80,12 @@ function Test-Call {
         [Parameter(Mandatory)][int]$Expect,
         $Body,
         [string]$Token,
+        [string]$File,
+        [hashtable]$Form = @{},
         [string]$Note = '',
         [scriptblock]$Check
     )
-    $r = Invoke-Api -Method $Method -Path $Path -Body $Body -Token $Token
+    $r = Invoke-Api -Method $Method -Path $Path -Body $Body -Token $Token -File $File -Form $Form
     $problem = $null
     if ($r.Status -ne $Expect) {
         $problem = "status $($r.Status)"

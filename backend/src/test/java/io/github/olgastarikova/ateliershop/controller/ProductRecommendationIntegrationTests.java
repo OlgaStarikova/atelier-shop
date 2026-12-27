@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.olgastarikova.ateliershop.TestPhotos;
 import io.github.olgastarikova.ateliershop.TestcontainersConfiguration;
 import io.github.olgastarikova.ateliershop.exception.BadRequestException;
 import io.github.olgastarikova.ateliershop.service.ProductRecommendationService;
@@ -106,7 +107,7 @@ class ProductRecommendationIntegrationTests {
                 .andReturn().getResponse().getContentAsString();
         Map<String, Object> card = JsonPath.read(body, "$[0]");
         assertThat(card).containsOnlyKeys("id", "slug", "title", "price", "madeToOrder",
-                "available", "isNew", "colors");
+                "available", "isNew", "imageUrl", "colors");
     }
 
     @Test
@@ -357,7 +358,8 @@ class ProductRecommendationIntegrationTests {
                 .andExpect(jsonPath("$.recommendations[1].fabric").value("Linen"))
                 .andReturn().getResponse().getContentAsString();
         Map<String, Object> first = JsonPath.read(body, "$.recommendations[0]");
-        assertThat(first).containsOnlyKeys("id", "slug", "title", "fabric", "published");
+        assertThat(first).containsOnlyKeys("id", "slug", "title", "fabric", "published",
+                "imageUrl");
 
         save(a, b, c);
         expectSaved(a, b, c);
@@ -508,10 +510,10 @@ class ProductRecommendationIntegrationTests {
             published();
         }
 
-        assertThat(statements(recommendationsUrl(page), 8)).isEqualTo(few).isLessThanOrEqualTo(6);
-        assertThat(statements("/products/new", 8)).isEqualTo(fewNew).isLessThanOrEqualTo(4);
+        assertThat(statements(recommendationsUrl(page), 8)).isEqualTo(few).isLessThanOrEqualTo(7);
+        assertThat(statements("/products/new", 8)).isEqualTo(fewNew).isLessThanOrEqualTo(5);
         save(page, published());
-        assertThat(statements(recommendationsUrl(page), 8)).isLessThanOrEqualTo(6);
+        assertThat(statements(recommendationsUrl(page), 8)).isLessThanOrEqualTo(7);
     }
 
     /**
@@ -668,6 +670,7 @@ class ProductRecommendationIntegrationTests {
     }
 
     private void publish(long productId) throws Exception {
+        TestPhotos.ensurePhoto(jdbcTemplate, productId);
         mockMvc.perform(asAdmin(post("/products/" + productId + "/publish")))
                 .andExpect(status().isOk());
     }

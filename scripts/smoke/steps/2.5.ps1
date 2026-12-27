@@ -89,6 +89,7 @@ Test-Call -Ref 'AC-15' -Request 'POST variant with a taken SKU' `
     -Body (New-Variant $largeId $sand 1 'S25-SAND-M') | Out-Null
 
 # --- what the customer sees ---
+Add-Photo $productId
 Test-Call -Ref 'AC-19' -Request 'POST /products/{id}/publish with variants' `
     -Why 'Now the product can be published.' `
     -Method POST -Path "/products/$productId/publish" -Token $admin -Expect 200 | Out-Null

@@ -12,6 +12,8 @@ public record OtherFabricDto(
         @Schema(description = "base price, EUR")
         BigDecimal price,
         @Schema(description = "at least one variant can be bought")
-        boolean available
+        boolean available,
+        @Schema(description = "main photo; null if the product has none")
+        String imageUrl
 ) {
 }

@@ -133,6 +133,24 @@ class OpenApiTests {
     }
 
     @Test
+    void photoEndpointsNeedATokenAndUploadTakesAFile() throws Exception {
+        String images = "$.paths['/products/{id}/images']";
+        String image = "$.paths['/products/{id}/images/{imageId}'].delete";
+        String form = images + ".post.requestBody.content['multipart/form-data'].schema.properties";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(images + ".post.security").doesNotExist())
+                .andExpect(jsonPath(form + ".file.format").value("binary"))
+                .andExpect(jsonPath(images + ".post.parameters[?(@.name == 'lang')]")
+                        .value(empty()))
+                .andExpect(jsonPath(images + ".put.security").doesNotExist())
+                .andExpect(jsonPath(images + ".put.parameters[*].name").value(contains("id")))
+                .andExpect(jsonPath(image + ".security").doesNotExist())
+                .andExpect(jsonPath(image + ".parameters[*].name")
+                        .value(contains("id", "imageId")));
+    }
+
+    @Test
     void swaggerUiIsPublic() throws Exception {
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk());

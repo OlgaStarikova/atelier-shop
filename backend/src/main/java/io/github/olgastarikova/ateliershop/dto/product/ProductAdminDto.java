@@ -30,6 +30,8 @@ public record ProductAdminDto(
         @Schema(description = "first publication, kept on unpublish; null for a new draft")
         Instant publishedAt,
         Map<String, ProductTranslationDto> translations,
+        @Schema(description = "every photo in display order, the main one first; empty if none")
+        List<ProductImageDto> images,
         @Schema(description = "by color, then by size; empty if none")
         List<VariantAdminDto> variants,
         @Schema(description = "the same model in other fabrics, drafts too; empty if none")

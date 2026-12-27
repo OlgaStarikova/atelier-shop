@@ -85,6 +85,8 @@ Test-Call -Ref 'setup' -Request 'POST /products/{id}/variants A (ADMIN)' `
     -Method POST -Path "/products/$aId/variants" -Token $admin -Expect 201 `
     -Body $variantBody | Out-Null
 
+Add-Photo $aId
+
 # --- publish ---
 Test-Call -Ref 'check' -Request 'POST /products/{id}/publish A (USER)' `
     -Why 'A customer tries to publish A: publication is an admin action.' `
@@ -135,6 +137,7 @@ Test-Call -Ref 'setup' -Request 'POST /products/{id}/variants B (ADMIN)' `
     -Why 'Gives B one variant so that it can be published.' `
     -Method POST -Path "/products/$bId/variants" -Token $admin -Expect 201 `
     -Body $variantBody | Out-Null
+Add-Photo $bId
 Test-Call -Ref 'setup' -Request 'POST /products/{id}/publish B (ADMIN)' `
     -Why 'Publishes B so the public card and the list can show it.' `
     -Method POST -Path "/products/$bId/publish" -Token $admin -Expect 200 | Out-Null

@@ -31,6 +31,8 @@ public record ProductDto(
         boolean available,
         @Schema(description = "first published not long ago (app.shop.new-days)")
         boolean isNew,
+        @Schema(description = "every photo in display order, the main one first; empty if none")
+        List<ProductImageDto> images,
         @Schema(description = "every color of the product in display order, sold out ones too")
         List<ColorDto> colors,
         @Schema(description = "every size of the product in display order, sold out ones too")

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.olgastarikova.ateliershop.TestPhotos;
 import io.github.olgastarikova.ateliershop.TestcontainersConfiguration;
 import io.github.olgastarikova.ateliershop.dto.product.ProductRequestDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductTranslationDto;
@@ -104,7 +105,8 @@ class ProductGroupIntegrationTests {
                 .andReturn().getResponse().getContentAsString();
 
         Map<String, Object> other = JsonPath.read(body, "$.otherFabrics[0]");
-        assertThat(other).containsOnlyKeys("id", "slug", "title", "fabric", "published");
+        assertThat(other).containsOnlyKeys("id", "slug", "title", "fabric", "published",
+                "imageUrl");
         expectLinked(a, b);
         assertThat(updatedAt(a)).isEqualTo(updatedA);
         assertThat(updatedAt(b)).isEqualTo(updatedB);
@@ -306,7 +308,7 @@ class ProductGroupIntegrationTests {
                 .andReturn().getResponse().getContentAsString();
         Map<String, Object> other = JsonPath.read(body, "$.otherFabrics[0]");
         assertThat(other).containsOnlyKeys(
-                "id", "slug", "title", "fabric", "price", "available");
+                "id", "slug", "title", "fabric", "price", "available", "imageUrl");
         card(a, "en").andExpect(jsonPath("$.otherFabrics[1].fabric").value("Silk"));
     }
 
@@ -384,9 +386,9 @@ class ProductGroupIntegrationTests {
             link(big, published(1)).andExpect(status().isOk());
         }
 
-        // product, other fabrics, variants of them all, category tree
-        assertThat(cardStatements(big)).isEqualTo(cardStatements(small)).isLessThanOrEqualTo(4);
-        assertThat(cardStatements(published(1))).isLessThanOrEqualTo(3);
+        // product, other fabrics, variants and photos of them all, category tree
+        assertThat(cardStatements(big)).isEqualTo(cardStatements(small)).isLessThanOrEqualTo(5);
+        assertThat(cardStatements(published(1))).isLessThanOrEqualTo(4);
     }
 
     // === concurrent requests ===
@@ -608,6 +610,7 @@ class ProductGroupIntegrationTests {
     }
 
     private void publish(long productId) throws Exception {
+        TestPhotos.ensurePhoto(jdbcTemplate, productId);
         mockMvc.perform(asAdmin(post("/products/" + productId + "/publish")))
                 .andExpect(status().isOk());
     }

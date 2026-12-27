@@ -14,24 +14,26 @@ Work in progress, backend first. The plan is split into stages and small steps i
 [TZ.md](TZ.md) (in Ukrainian); each step is one commit.
 
 - **Done:** stage 1, the backend skeleton (registration and login with JWT, users and roles,
-  error handling, Swagger, Docker, CI); stage 2 steps 2.1–2.6: languages, category tree,
+  error handling, Swagger, Docker, CI); stage 2 steps 2.1–2.8: languages, category tree,
   products with drafts and publication, colour and size dictionaries, product variants,
-  the same model in other fabrics; error messages in the request language (2.13).
-- **Next:** new arrivals, photos, filters.
+  the same model in other fabrics, new arrivals and recommendations, photos by colour;
+  error messages in the request language (2.13).
+- **Next:** filters and search.
 - **Later:** cart and orders, Stripe payment, admin panel, frontend (React or Vue, not chosen yet).
 
 ## Stack
 
 - **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, PostgreSQL,
-  Liquibase, MapStruct, springdoc-openapi
+  Liquibase, MapStruct, springdoc-openapi, AWS SDK for S3 (RustFS locally)
 - **Tests and quality:** JUnit, Testcontainers, Checkstyle, GitHub Actions
-- **Planned:** S3-compatible photo storage, Stripe Checkout, a frontend
+- **Planned:** Stripe Checkout, a frontend
 
 ## Structure
 
 ```
 backend/            Spring Boot application
 frontend/           web client (not started)
+docker/             setup script of the local photo storage
 scripts/smoke/      smoke scenarios run against the live app
 docs/               requirements log; step specs from 2.4 on
 TZ.md               step-by-step specification (Ukrainian)
@@ -90,6 +92,7 @@ cp .env.sample .env              # PowerShell: Copy-Item .env.sample .env
 |-----|----------|-------|
 | `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | yes | any values; the Postgres container is created with them |
 | `JWT_SECRET` | yes | at least 32 characters, e.g. `openssl rand -base64 48`; the app does not start without it |
+| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | yes | any values; the photo storage container is created with them |
 | `DB_HOST` / `DB_PORT` | for option 2b | `localhost` / `5433` (option 2a sets them itself) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | no | first admin account, created on startup if missing; without it there is no admin |
 
@@ -105,13 +108,16 @@ docker compose up --build
 The app waits for a healthy Postgres, applies Liquibase migrations and starts on
 `http://localhost:8080` (change the host port with `APP_PORT` in `.env`).
 
-### 2b. Database in Docker, app with Maven
+### 2b. Database and photo storage in Docker, app with Maven
 
 ```bash
-docker compose up -d postgres    # database only; plain "up -d" would start the app container too
+docker compose up -d postgres storage storage-init   # plain "up -d" would start the app container too
 cd backend
 ./mvnw spring-boot:run           # PowerShell: .\mvnw.cmd spring-boot:run
 ```
+
+`storage-init` creates the bucket for photos and exits; that is normal. Without the storage the
+app still starts and shows the catalogue, only uploading photos answers 503.
 
 `.env` is picked up automatically, from both the repository root and `backend/`.
 In IntelliJ IDEA you can run `ShopApplication` instead of the last command.
@@ -129,7 +135,7 @@ cd backend
 ./mvnw verify
 ```
 
-Runs Checkstyle and all tests. Integration tests start PostgreSQL via Testcontainers,
+Runs Checkstyle and all tests. Integration tests start PostgreSQL and RustFS via Testcontainers,
 so Docker must be running. CI (GitHub Actions) runs the same command.
 
 ## Smoke check
@@ -146,7 +152,7 @@ If PowerShell refuses to run scripts:
 `powershell -ExecutionPolicy Bypass -File .\scripts\smoke\run.ps1 -Step 2.3`.
 
 - The app starts from `TestShopApplication` (`mvnw spring-boot:test-run`) on port 18080, with
-  its own Postgres from Testcontainers: an empty database on every run, the dev database is
+  its own Postgres and photo storage from Testcontainers: an empty database on every run, the dev database is
   not touched. Docker must be running.
 - The admin is created from a random password generated for the run and kept nowhere;
   `ADMIN_*` from `.env` is not used. A regular user is registered by the script.

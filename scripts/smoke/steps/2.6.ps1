@@ -37,6 +37,7 @@ foreach ($p in @(
     $ids[$p.slug] = $id
     Invoke-Api -Method POST -Path "/products/$id/variants" -Token $admin `
         -Body @{ sizeId = $sizeId; colorId = $colorId; stock = $p.stock } | Out-Null
+    Add-Photo $id
     if ($p.publish) { Invoke-Api -Method POST -Path "/products/$id/publish" -Token $admin | Out-Null }
 }
 $linen = $ids['s26-linen']; $silk = $ids['s26-silk']; $cotton = $ids['s26-cotton']

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.olgastarikova.ateliershop.TestPhotos;
 import io.github.olgastarikova.ateliershop.TestcontainersConfiguration;
 import io.github.olgastarikova.ateliershop.dto.product.ProductRequestDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductTranslationDto;
@@ -243,9 +244,9 @@ class ProductVariantIntegrationTests {
             }
             publish(item.id);
         }
-        // page, count, texts, variants, category tree
+        // page, count, texts, variants, photos, category tree
         assertThat(statements("/products?size=5"))
-                .isEqualTo(statements("/products?size=2")).isLessThanOrEqualTo(5);
+                .isEqualTo(statements("/products?size=2")).isLessThanOrEqualTo(6);
 
         Item one = item(false);
         createVariant(one.id, size("S"), colors[0], 1, null);
@@ -257,9 +258,9 @@ class ProductVariantIntegrationTests {
         }
         publish(four.id);
 
-        // product with texts, variants, category tree
+        // product with texts, variants, photos, category tree
         assertThat(statements("/products/" + four.slug))
-                .isEqualTo(statements("/products/" + one.slug)).isLessThanOrEqualTo(3);
+                .isEqualTo(statements("/products/" + one.slug)).isLessThanOrEqualTo(4);
     }
 
     // === admin writing ===
@@ -533,7 +534,7 @@ class ProductVariantIntegrationTests {
 
             mockMvc.perform(asAdmin(delete("/colors/" + color))).andExpect(status().isConflict())
                     .andExpect(jsonPath("$.detail").value("The color is used in product variants"
-                            + " and cannot be deleted: " + colorCode(color)));
+                            + " or photos and cannot be deleted: " + colorCode(color)));
             mockMvc.perform(asAdmin(delete("/sizes/" + size))).andExpect(status().isConflict())
                     .andExpect(jsonPath("$.detail").value("The size is used in product variants"
                             + " and cannot be deleted: " + sizeCode(size)));
@@ -776,6 +777,7 @@ class ProductVariantIntegrationTests {
     }
 
     private void publish(long productId) throws Exception {
+        TestPhotos.ensurePhoto(jdbcTemplate, productId);
         mockMvc.perform(asAdmin(post("/products/" + productId + "/publish")))
                 .andExpect(status().isOk());
     }

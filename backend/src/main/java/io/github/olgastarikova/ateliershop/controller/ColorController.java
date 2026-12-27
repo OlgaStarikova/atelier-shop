@@ -66,7 +66,7 @@ public class ColorController {
     }
 
     @Operation(summary = "Delete a color",
-            description = "Its code becomes free. 409 if a product variant uses it.")
+            description = "Its code becomes free. 409 if a product variant or photo uses it.")
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
