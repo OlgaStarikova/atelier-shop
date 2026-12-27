@@ -29,3 +29,5 @@ databaseChangeLog:
       file: db/changelog/changes/014-create-product-groups.yml
   - include:
       file: db/changelog/changes/015-create-product-recommendations.yml
+  - include:
+      file: db/changelog/changes/016-create-product-images.yml

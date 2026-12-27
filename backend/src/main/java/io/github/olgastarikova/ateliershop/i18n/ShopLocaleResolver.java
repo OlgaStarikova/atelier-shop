@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Language of a request: {@code ?lang=} → {@code Accept-Language} → default language.
@@ -34,7 +35,7 @@ public class ShopLocaleResolver implements LocaleResolver {
     @Override
     public Locale resolveLocale(HttpServletRequest request) {
         return Locale.forLanguageTag(resolveTag(
-                readable(() -> request.getParameter(LANG_PARAM)),
+                langParam(request),
                 readable(() -> request.getHeader(HttpHeaders.ACCEPT_LANGUAGE))));
     }
 
@@ -42,6 +43,19 @@ public class ShopLocaleResolver implements LocaleResolver {
     public void setLocale(HttpServletRequest request, HttpServletResponse response, Locale locale) {
         throw new UnsupportedOperationException(
                 "the language comes from each request: use ?lang= or Accept-Language");
+    }
+
+    /**
+     * After a rejected upload (too large) Tomcat has no parameters at all, not even those of
+     * the address, so the address is read directly.
+     */
+    private static String langParam(HttpServletRequest request) {
+        String value = readable(() -> request.getParameter(LANG_PARAM));
+        if (value != null || request.getQueryString() == null) {
+            return value;
+        }
+        return UriComponentsBuilder.newInstance().query(request.getQueryString()).build()
+                .getQueryParams().getFirst(LANG_PARAM);
     }
 
     /**

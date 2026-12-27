@@ -18,6 +18,8 @@ public record ProductCardDto(
         boolean available,
         @Schema(description = "first published not long ago (app.shop.new-days)")
         boolean isNew,
+        @Schema(description = "main photo; null if the product has none")
+        String imageUrl,
         @Schema(description = "every color of the product, sold out ones too")
         List<ColorDto> colors
 ) {

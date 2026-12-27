@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.olgastarikova.ateliershop.TestPhotos;
 import io.github.olgastarikova.ateliershop.TestcontainersConfiguration;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.UUID;
@@ -164,8 +165,8 @@ class ProductIntegrationTests {
         long onePerPage = statementsFor("1");
         long threePerPage = statementsFor("3");
 
-        // page, count, texts of the page, variants, category tree: no query per product
-        assertThat(threePerPage).isEqualTo(onePerPage).isLessThanOrEqualTo(5);
+        // page, count, texts of the page, variants, photos, category tree: no query per product
+        assertThat(threePerPage).isEqualTo(onePerPage).isLessThanOrEqualTo(6);
     }
 
     @Test
@@ -183,6 +184,7 @@ class ProductIntegrationTests {
         String slug = slug("draft");
         long id = createProduct(product(slug, categoryId).build());
         addVariant(id);
+        TestPhotos.ensurePhoto(jdbcTemplate, id);
 
         mockMvc.perform(asAdmin(get("/products/" + id + "/admin")))
                 .andExpect(jsonPath("$.published").value(false))
@@ -554,6 +556,7 @@ class ProductIntegrationTests {
 
     private ResultActions publish(long id) throws Exception {
         addVariant(id);
+        TestPhotos.ensurePhoto(jdbcTemplate, id);
         return mockMvc.perform(asAdmin(post("/products/" + id + "/publish")))
                 .andExpect(status().isOk());
     }

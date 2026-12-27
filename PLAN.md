@@ -46,7 +46,7 @@ Spring Boot 3.5 (остання 3.x) втратив безкоштовну пі�
 | SecurityConfig | book-store | `config/SecurityConfig` | 🔧 CORS тут уже обмежений, але origins брати з конфігу. Каталог зробити публічним (див. 2.2). Прибрати `AntPathRequestMatcher` і `httpBasic` |
 | Ролі та користувачі | book-store | `User`, `Role`, `RoleRepository` | 🔧 enum → varchar + CHECK, складений unique у `users_roles` |
 | Валідація паролів | book-store / food-order | `validation/FieldMatch*` | ✅ |
-| Фото товарів (S3 / MinIO) | book-store | `StorageConfig`, `StorageProperties`, `StorageService`, `FileUploadController`, сервіси `minio` + `minio-init` у `docker-compose.yml` | 🔧 перевіряти тип і розмір файлу, ключ без оригінальної назви файлу, кілька фото на товар |
+| Фото товарів (S3; локально RustFS) | book-store | `StorageConfig`, `StorageProperties`, `StorageService`, `FileUploadController`, сервіси `minio` + `minio-init` у `docker-compose.yml` (у нас `storage` + `storage-init`, образ `rustfs/rustfs:1.1.0`) | 🔧 перевіряти тип і розмір файлу, ключ без оригінальної назви файлу, кілька фото на товар |
 | Пошук і фільтри | book-store | `repository/Specification*`, `BookSpecificationBuilder`, `spec/*` | ✅ механізм лишаємо, провайдери пишемо нові: ціна, розмір, колір, категорія з підкатегоріями |
 | Кошик | book-store | `ShoppingCart`, `CartItem`, `CartServiceImpl`, `ShoppingCartController`, мапери | 🔧 `CartItem` → посилання на `ProductVariant`, перевірка залишків, виправити дірку в `deleteById` (2.2) |
 | Замовлення | book-store | `Order`, `OrderItem`, `OrderServiceImpl`, `OrderMapper.cartToOrder` | 🔧 основа правильна: ціна береться з БД. Додати знімок назви, розміру і кольору, нові статуси, доставку |
@@ -143,7 +143,7 @@ Spring Boot 3.5 (остання 3.x) втратив безкоштовну пі�
 categories      (id, parent_id → categories, name, slug, sort_order, is_deleted)
 products        (id, category_id → categories, title, slug, description,
                  base_price, made_to_order boolean, is_deleted, created_at, updated_at)
-product_images  (id, product_id, url, sort_order)
+product_images  (id, product_id, color_id NULL, storage_key, sort_order)
 product_variants(id, product_id, size, color, stock, sku,
                  UNIQUE(product_id, size, color))
 shopping_carts / cart_items (variant_id, quantity)
@@ -185,7 +185,7 @@ payments        (id, order_id, status, session_id UNIQUE, session_url, amount, c
 atelier-shop/
   backend/            Spring Boot + PostgreSQL
   frontend/           React + TypeScript + Vite
-  docker-compose.yml  postgres + minio (+ minio-init) + backend
+  docker-compose.yml  postgres + storage (+ storage-init) + backend
   .env.sample
 ```
 Продакшн-сховище фото: будь-яке S3-сумісне (Cloudflare R2, Hetzner Object Storage). Змінюється лише конфіг.
@@ -201,7 +201,7 @@ atelier-shop/
 0. ~~Підготовка online-book-store~~ — **виконано**: PR #17 змерджений, робоче дерево чисте, `frontend/` закомічений, `.claude/` в `.gitignore`.
 1. **Каркас** (≈1–2 дні)
    JDK 21 завантажити через IntelliJ тільки для цього проєкту, системну Java (PATH / JAVA_HOME) не чіпати. Збірка через `./mvnw`; Dockerfile і CI на `eclipse-temurin:21` / `java-version: 21`.
-   Initializr → `backend/`; `docker-compose` (postgres + minio); `.env.sample`; Dockerfile; CI; checkstyle.
+   Initializr → `backend/`; `docker-compose` (postgres; сховище фото — з 2.8); `.env.sample`; Dockerfile; CI; checkstyle.
    Перенести: security + JWT + users/roles, `FieldMatch`, обробник помилок (2.4), `LoggingAspect`, Testcontainers.
    Перші міграції: users, roles, users_roles. Підсумок: працюють реєстрація і логін, CI зелений.
 2. **Каталог**

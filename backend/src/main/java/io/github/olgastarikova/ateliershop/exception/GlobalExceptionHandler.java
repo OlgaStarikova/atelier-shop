@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -89,6 +91,29 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             }
         }
         return response;
+    }
+
+    /** Only photos are uploaded, so the text is about photos; the limit is in the properties. */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                status, text(servletRequest(request), ErrorMessage.IMAGE_TOO_LARGE));
+        return super.handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    /** A broken form or an upload cut in the middle; Spring itself would answer 500. */
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<Object> handleMultipart(MultipartException ex, WebRequest request) {
+        log.warn("Upload not read: {}", ex.toString());
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(status, "Failed to read the uploaded form");
+        return handleExceptionInternal(ex, problem, new HttpHeaders(), status, request);
     }
 
     @ExceptionHandler(AppException.class)

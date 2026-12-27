@@ -10,6 +10,7 @@ import io.github.olgastarikova.ateliershop.dto.color.ColorTranslationDto;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
 import io.github.olgastarikova.ateliershop.mapper.ColorMapper;
 import io.github.olgastarikova.ateliershop.repository.ColorRepository;
+import io.github.olgastarikova.ateliershop.repository.ProductImageRepository;
 import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
 import java.sql.SQLException;
 import java.util.Map;
@@ -25,7 +26,8 @@ class ColorServiceImplTests {
 
     private final ColorRepository repository = mock(ColorRepository.class);
     private final ColorServiceImpl service = new ColorServiceImpl(
-            repository, mock(ProductVariantRepository.class), mock(ColorMapper.class),
+            repository, mock(ProductVariantRepository.class),
+            mock(ProductImageRepository.class), mock(ColorMapper.class),
             mock(ColorLocalizer.class));
 
     @Test

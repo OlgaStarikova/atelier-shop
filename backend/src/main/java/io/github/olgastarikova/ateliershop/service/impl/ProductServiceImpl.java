@@ -11,6 +11,7 @@ import io.github.olgastarikova.ateliershop.dto.product.OtherFabricDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductCardDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductDto;
+import io.github.olgastarikova.ateliershop.dto.product.ProductImageDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductRequestDto;
 import io.github.olgastarikova.ateliershop.dto.product.RecommendationAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.VariantDto;
@@ -27,12 +28,15 @@ import io.github.olgastarikova.ateliershop.mapper.SizeMapper;
 import io.github.olgastarikova.ateliershop.model.Category;
 import io.github.olgastarikova.ateliershop.model.CategoryTranslation;
 import io.github.olgastarikova.ateliershop.model.Product;
+import io.github.olgastarikova.ateliershop.model.ProductImage;
 import io.github.olgastarikova.ateliershop.model.ProductTranslation;
 import io.github.olgastarikova.ateliershop.model.ProductVariant;
 import io.github.olgastarikova.ateliershop.repository.CategoryRepository;
+import io.github.olgastarikova.ateliershop.repository.ProductImageRepository;
 import io.github.olgastarikova.ateliershop.repository.ProductRecommendationRepository;
 import io.github.olgastarikova.ateliershop.repository.ProductRepository;
 import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
+import io.github.olgastarikova.ateliershop.service.PhotoStorage;
 import io.github.olgastarikova.ateliershop.service.ProductService;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -77,6 +81,8 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final ProductVariantRepository variantRepository;
     private final ProductRecommendationRepository recommendationRepository;
+    private final ProductImageRepository imageRepository;
+    private final PhotoStorage photoStorage;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
     private final ProductVariantMapper variantMapper;
@@ -131,9 +137,11 @@ public class ProductServiceImpl implements ProductService {
                 ? List.of()
                 : productRepository.findOthersPublishedInGroup(
                         product.getGroup().getId(), product.getId());
-        // one query for this product and all the others
-        Map<Long, List<ProductVariant>> allVariants = groupByProduct(findVariants(
-                Stream.concat(Stream.of(product), others.stream()).map(Product::getId).toList()));
+        // one query for this product and all the others, and one more for the photos
+        List<Long> ids = Stream.concat(Stream.of(product), others.stream())
+                .map(Product::getId).toList();
+        Map<Long, List<ProductVariant>> allVariants = groupByProduct(findVariants(ids));
+        Map<Long, List<ProductImageDto>> images = findImages(ids);
         List<ProductVariant> variants = allVariants.getOrDefault(product.getId(), List.of());
         ProductTranslation texts = texts(product);
         List<CategoryRefDto> breadcrumbs = tree.find(product.getCategoryId())
@@ -158,6 +166,7 @@ public class ProductServiceImpl implements ProductService {
                 customSize(product, madeToOrder),
                 anyAvailable(variants, madeToOrder),
                 newArrivals.isNew(product.getPublishedAt()),
+                images.getOrDefault(product.getId(), List.of()),
                 colors(variants),
                 variants.stream().map(ProductVariant::getSize).distinct()
                         .sorted(SizeServiceImpl.DISPLAY_ORDER)
@@ -168,7 +177,8 @@ public class ProductServiceImpl implements ProductService {
                         .toList(),
                 others.stream()
                         .map(other -> toOtherFabricDto(other,
-                                allVariants.getOrDefault(other.getId(), List.of()), tree))
+                                allVariants.getOrDefault(other.getId(), List.of()),
+                                mainUrl(images, other), tree))
                         .toList());
     }
 
@@ -210,12 +220,15 @@ public class ProductServiceImpl implements ProductService {
         productGroups.lock();
         productGroups.leave(id);
         // the flag, not repository.delete(): that would also remove the translation rows
-        Product product = findForUpdate(id);
+        final Product product = findForUpdate(id);
         // variants go too: they free their SKUs and no longer hold sizes and colors;
         // before the product, because variants of a deleted product are not found
         findVariants(List.of(id)).forEach(variant -> variant.setDeleted(true));
         // after the lock: a list being saved right now may name this product
         recommendationRepository.deleteBothWays(id);
+        List<ProductImage> images = imageRepository.findAllOf(List.of(id));
+        imageRepository.deleteAllInBatch(images);
+        photoStorage.deleteAfterCommit(images.stream().map(ProductImage::getStorageKey).toList());
         product.setDeleted(true);
     }
 
@@ -231,6 +244,9 @@ public class ProductServiceImpl implements ProductService {
         }
         if (!variantRepository.existsByProductId(id)) {
             throw new ConflictException(ErrorMessage.PRODUCT_VARIANT_REQUIRED);
+        }
+        if (!imageRepository.existsByProductId(id)) {
+            throw new ConflictException(ErrorMessage.PRODUCT_IMAGE_REQUIRED);
         }
         product.setPublished(true);
         if (product.getPublishedAt() == null) {
@@ -278,12 +294,14 @@ public class ProductServiceImpl implements ProductService {
         return ids.stream().map(cards::get).filter(Objects::nonNull).toList();
     }
 
-    /** Texts and variants: two queries for all the cards. */
+    /** Texts, variants and photos: three queries for all the cards. */
     private Map<Long, ProductCardDto> cards(List<Long> ids, CategoryTree tree) {
         Map<Long, List<ProductVariant>> variants = groupByProduct(findVariants(ids));
+        Map<Long, List<ProductImageDto>> images = findImages(ids);
         return productRepository.findAllWithTranslationsByIdIn(ids).stream()
                 .collect(Collectors.toMap(Product::getId, product -> toCardDto(product,
-                        variants.getOrDefault(product.getId(), List.of()), tree)));
+                        variants.getOrDefault(product.getId(), List.of()),
+                        mainUrl(images, product), tree)));
     }
 
     private Product findOrThrow(Long id) {
@@ -311,6 +329,24 @@ public class ProductServiceImpl implements ProductService {
     private static Map<Long, List<ProductVariant>> groupByProduct(List<ProductVariant> variants) {
         return variants.stream()
                 .collect(Collectors.groupingBy(variant -> variant.getProduct().getId()));
+    }
+
+    /** Product id to its photos in display order; no entry for a product without photos. */
+    private Map<Long, List<ProductImageDto>> findImages(List<Long> productIds) {
+        return imageRepository.findAllOf(productIds).stream()
+                .collect(Collectors.groupingBy(image -> image.getProduct().getId(),
+                        Collectors.mapping(this::toImageDto, Collectors.toList())));
+    }
+
+    /** Photo for a card or a link; null if the product has none. */
+    private static String mainUrl(Map<Long, List<ProductImageDto>> images, Product product) {
+        List<ProductImageDto> own = images.get(product.getId());
+        return own == null ? null : own.getFirst().url();
+    }
+
+    private ProductImageDto toImageDto(ProductImage image) {
+        return new ProductImageDto(image.getId(), photoStorage.url(image.getStorageKey()),
+                image.getColor() == null ? null : image.getColor().getId());
     }
 
     private CategoryTree loadTree() {
@@ -414,7 +450,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private OtherFabricDto toOtherFabricDto(Product product, List<ProductVariant> variants,
-                                            CategoryTree tree) {
+                                            String imageUrl, CategoryTree tree) {
         ProductTranslation texts = texts(product);
         return new OtherFabricDto(
                 product.getId(),
@@ -422,31 +458,35 @@ public class ProductServiceImpl implements ProductService {
                 texts == null ? product.getSlug() : texts.getTitle(),
                 texts == null ? null : texts.getFabric(),
                 product.getBasePrice(),
-                anyAvailable(variants, madeToOrderEffective(product, tree)));
+                anyAvailable(variants, madeToOrderEffective(product, tree)),
+                imageUrl);
     }
 
-    private OtherFabricAdminDto toOtherFabricAdminDto(Product product) {
+    private OtherFabricAdminDto toOtherFabricAdminDto(Product product, String imageUrl) {
         ProductTranslation texts = texts(product);
         return new OtherFabricAdminDto(
                 product.getId(),
                 product.getSlug(),
                 texts == null ? product.getSlug() : texts.getTitle(),
                 texts == null ? null : texts.getFabric(),
-                product.isPublished());
+                product.isPublished(),
+                imageUrl);
     }
 
-    private RecommendationAdminDto toRecommendationAdminDto(Product product) {
+    private RecommendationAdminDto toRecommendationAdminDto(Product product,
+                                                             String imageUrl) {
         ProductTranslation texts = texts(product);
         return new RecommendationAdminDto(
                 product.getId(),
                 product.getSlug(),
                 texts == null ? product.getSlug() : texts.getTitle(),
                 texts == null ? null : texts.getFabric(),
-                product.isPublished());
+                product.isPublished(),
+                imageUrl);
     }
 
     private ProductCardDto toCardDto(Product product, List<ProductVariant> variants,
-                                     CategoryTree tree) {
+                                     String imageUrl, CategoryTree tree) {
         boolean madeToOrder = madeToOrderEffective(product, tree);
         ProductTranslation texts = texts(product);
         return new ProductCardDto(
@@ -457,6 +497,7 @@ public class ProductServiceImpl implements ProductService {
                 madeToOrder,
                 anyAvailable(variants, madeToOrder),
                 newArrivals.isNew(product.getPublishedAt()),
+                imageUrl,
                 colors(variants));
     }
 
@@ -467,16 +508,22 @@ public class ProductServiceImpl implements ProductService {
                         .map(this::toRefDto)
                         .toList())
                 .orElse(List.of());
+        List<Product> others = product.getGroup() == null ? List.of() : productRepository
+                .findOthersInGroup(product.getGroup().getId(), product.getId());
+        List<Product> recommended = productRepository.findRecommendedFor(product.getId());
+        Map<Long, List<ProductImageDto>> images = findImages(
+                Stream.of(List.of(product), others, recommended).flatMap(List::stream)
+                        .map(Product::getId).distinct().toList());
         return productMapper.toAdminDto(product, madeToOrderEffective(product, tree), blockedBy,
+                images.getOrDefault(product.getId(), List.of()),
                 findVariants(List.of(product.getId())).stream()
                         .map(variantMapper::toAdminDto)
                         .toList(),
-                product.getGroup() == null ? List.of() : productRepository
-                        .findOthersInGroup(product.getGroup().getId(), product.getId()).stream()
-                        .map(this::toOtherFabricAdminDto)
+                others.stream()
+                        .map(other -> toOtherFabricAdminDto(other, mainUrl(images, other)))
                         .toList(),
-                productRepository.findRecommendedFor(product.getId()).stream()
-                        .map(this::toRecommendationAdminDto)
+                recommended.stream()
+                        .map(other -> toRecommendationAdminDto(other, mainUrl(images, other)))
                         .toList());
     }
 

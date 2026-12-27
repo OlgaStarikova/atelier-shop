@@ -11,6 +11,7 @@ import io.github.olgastarikova.ateliershop.mapper.ColorMapper;
 import io.github.olgastarikova.ateliershop.model.Color;
 import io.github.olgastarikova.ateliershop.model.ColorTranslation;
 import io.github.olgastarikova.ateliershop.repository.ColorRepository;
+import io.github.olgastarikova.ateliershop.repository.ProductImageRepository;
 import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
 import io.github.olgastarikova.ateliershop.service.ColorService;
 import java.util.List;
@@ -27,6 +28,7 @@ public class ColorServiceImpl implements ColorService {
 
     private final ColorRepository colorRepository;
     private final ProductVariantRepository variantRepository;
+    private final ProductImageRepository imageRepository;
     private final ColorMapper colorMapper;
     private final ColorLocalizer colorLocalizer;
 
@@ -74,7 +76,7 @@ public class ColorServiceImpl implements ColorService {
     public void delete(Long id) {
         // the flag, not repository.delete(): that would also remove the translation rows
         Color color = colorRepository.findByIdForUpdate(id).orElseThrow(() -> notFound(id));
-        if (variantRepository.existsByColorId(id)) {
+        if (variantRepository.existsByColorId(id) || imageRepository.existsByColorId(id)) {
             throw new ConflictException(ErrorMessage.COLOR_IN_USE, color.getCode());
         }
         color.setDeleted(true);

@@ -28,6 +28,7 @@ public enum ErrorMessage {
     PRODUCT_CATEGORY_HAS_SUBCATEGORIES("product.category-has-subcategories"),
     PRODUCT_TRANSLATION_REQUIRED("product.translation-required"),
     PRODUCT_VARIANT_REQUIRED("product.variant-required"),
+    PRODUCT_IMAGE_REQUIRED("product.image-required"),
     PRODUCT_LINK_TO_ITSELF("product.link-to-itself"),
     PRODUCT_NOT_LINKED("product.not-linked"),
     PRODUCT_ALREADY_LINKED("product.already-linked"),
@@ -37,6 +38,13 @@ public enum ErrorMessage {
     VARIANT_ALREADY_EXISTS("variant.already-exists"),
     VARIANT_SIZE_COLOR_IMMUTABLE("variant.size-color-immutable"),
     VARIANT_SKU_TAKEN("variant.sku-taken"),
+    IMAGE_NOT_FOUND("image.not-found"),
+    IMAGE_TOO_LARGE("image.too-large"),
+    IMAGE_UNSUPPORTED_TYPE("image.unsupported-type"),
+    IMAGE_LIMIT_REACHED("image.limit-reached"),
+    IMAGE_LISTED_TWICE("image.listed-twice"),
+    IMAGE_LIST_INCOMPLETE("image.list-incomplete"),
+    STORAGE_UNAVAILABLE("storage.unavailable"),
     USER_EMAIL_TAKEN("user.email-taken");
 
     private final String key;
