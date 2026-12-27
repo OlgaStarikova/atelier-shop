@@ -48,6 +48,21 @@ final class CategoryTree {
         return Collections.unmodifiableList(childrenById.getOrDefault(id, List.of()));
     }
 
+    /** The category itself and everything below its parent; a root category stands alone. */
+    List<Long> withSiblingBranches(Long id) {
+        Long parentId = find(id).map(Category::getParentId).orElse(null);
+        return parentId == null ? List.of(id) : byId.keySet().stream()
+                .filter(candidate -> isSelfOrDescendant(candidate, parentId))
+                .toList();
+    }
+
+    List<Long> madeToOrderIds() {
+        return byId.values().stream()
+                .filter(this::madeToOrderEffective)
+                .map(Category::getId)
+                .toList();
+    }
+
     /** From the root down to the category, inclusive. */
     List<Category> path(Category category) {
         List<Category> path = new ArrayList<>();

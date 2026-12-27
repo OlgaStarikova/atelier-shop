@@ -5,6 +5,7 @@ import io.github.olgastarikova.ateliershop.dto.category.CategoryRefDto;
 import io.github.olgastarikova.ateliershop.dto.product.OtherFabricAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductTranslationDto;
+import io.github.olgastarikova.ateliershop.dto.product.RecommendationAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.VariantAdminDto;
 import io.github.olgastarikova.ateliershop.model.Product;
 import io.github.olgastarikova.ateliershop.model.ProductTranslation;
@@ -22,7 +23,8 @@ public interface ProductMapper {
     ProductAdminDto toAdminDto(Product product, boolean madeToOrderEffective,
                                List<CategoryRefDto> madeToOrderBlockedBy,
                                List<VariantAdminDto> variants,
-                               List<OtherFabricAdminDto> otherFabrics);
+                               List<OtherFabricAdminDto> otherFabrics,
+                               List<RecommendationAdminDto> recommendations);
 
     ProductTranslationDto toDto(ProductTranslation translation);
 }

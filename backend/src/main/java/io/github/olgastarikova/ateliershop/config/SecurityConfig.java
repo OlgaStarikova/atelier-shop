@@ -42,7 +42,7 @@ public class SecurityConfig {
      */
     private static final String[] PUBLIC_GET_PATHS = {
         "/categories", "/categories/*",
-        "/products", "/products/*",
+        "/products", "/products/*", "/products/*/recommendations",
         "/colors", "/sizes"
     };
 

@@ -5,6 +5,7 @@ import io.github.olgastarikova.ateliershop.dto.product.ProductAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductCardDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductRequestDto;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 
 public interface ProductService {
@@ -14,6 +15,15 @@ public interface ProductService {
 
     /** A published product page; 404 for a draft, a deleted or an unknown product. */
     ProductDto getBySlug(String slug);
+
+    /** The newest published models, one product each; sold out ones too. */
+    List<ProductCardDto> getNew(int limit);
+
+    /**
+     * "You may also like": the admin's list, then the same category, then its siblings; only
+     * what can be bought, one product per model. 404 as in {@link #getBySlug}.
+     */
+    List<ProductCardDto> getRecommendations(String slug, int limit);
 
     ProductAdminDto getForAdmin(Long id);
 

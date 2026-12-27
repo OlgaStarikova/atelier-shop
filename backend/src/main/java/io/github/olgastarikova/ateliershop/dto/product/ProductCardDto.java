@@ -16,6 +16,8 @@ public record ProductCardDto(
         boolean madeToOrder,
         @Schema(description = "at least one variant can be bought")
         boolean available,
+        @Schema(description = "first published not long ago (app.shop.new-days)")
+        boolean isNew,
         @Schema(description = "every color of the product, sold out ones too")
         List<ColorDto> colors
 ) {

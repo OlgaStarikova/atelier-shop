@@ -1,6 +1,7 @@
 package io.github.olgastarikova.ateliershop.dto.product;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.github.olgastarikova.ateliershop.validation.NotReservedSlug;
 import io.github.olgastarikova.ateliershop.validation.SupportedTranslations;
 import io.github.olgastarikova.ateliershop.validation.ValidSlug;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,6 +26,7 @@ public record ProductRequestDto(
 
         @Schema(example = "linen-shirt-sand")
         @ValidSlug
+        @NotReservedSlug
         String slug,
 
         @Schema(description = "price for every colour and size, EUR", example = "89.00")

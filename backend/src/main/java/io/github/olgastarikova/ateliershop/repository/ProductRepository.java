@@ -27,6 +27,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "translations")
     List<Product> findAllWithTranslationsByIdIn(Collection<Long> ids);
 
+    Optional<Product> findBySlugAndPublishedTrue(String slug);
+
     @EntityGraph(attributePaths = "translations")
     Optional<Product> findWithTranslationsBySlugAndPublishedTrue(String slug);
 
@@ -66,6 +68,28 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("select p from Product p where p.group.id = :groupId and p.id <> :id"
             + " order by p.id desc")
     List<Product> findOthersInGroup(Long groupId, Long id);
+
+    /**
+     * The newest published products, one per model: a model is a product without a group or
+     * a whole group (its key is the negative group id, so it never equals a product id).
+     */
+    @Query(nativeQuery = true, value = """
+            select id from (
+                select distinct on (coalesce(-group_id, id)) id, published_at
+                from products
+                where is_published and not is_deleted
+                order by coalesce(-group_id, id), published_at desc, id desc
+            ) models
+            order by published_at desc, id desc
+            limit :limit
+            """)
+    List<Long> findNewestIds(int limit);
+
+    /** What the admin picked for the product, drafts too, in the admin's order. */
+    @EntityGraph(attributePaths = "translations")
+    @Query("select p from Product p join ProductRecommendation r on r.recommendedProduct = p"
+            + " where r.product.id = :id order by r.sortOrder")
+    List<Product> findRecommendedFor(Long id);
 
     boolean existsBySlug(String slug);
 
