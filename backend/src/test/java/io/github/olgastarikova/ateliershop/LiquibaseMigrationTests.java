@@ -115,6 +115,37 @@ class LiquibaseMigrationTests {
     }
 
     @Test
+    void databaseRejectsWrongRecommendations() {
+        Long categoryId = jdbcTemplate.queryForObject(
+                "insert into categories (slug) values ('ck-recommend') returning id", Long.class);
+        String product = "insert into products (category_id, slug, base_price)"
+                + " values (?, ?, 10) returning id";
+        final Long a = jdbcTemplate.queryForObject(product, Long.class, categoryId, "ck-rec-a");
+        final Long b = jdbcTemplate.queryForObject(product, Long.class, categoryId, "ck-rec-b");
+        String insert = "insert into product_recommendations"
+                + " (product_id, recommended_product_id, sort_order) values (?, ?, 0)";
+        try {
+            jdbcTemplate.update(insert, a, b);
+            assertThatThrownBy(() -> jdbcTemplate.update(insert, a, b))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("pk_product_recommendations");
+            assertThatThrownBy(() -> jdbcTemplate.update(insert, a, a))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("ck_product_recommendations_not_self");
+            assertThatThrownBy(() -> jdbcTemplate.update(insert, a, 0))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("fk_product_recommendations_recommended");
+            assertThatThrownBy(() -> jdbcTemplate.update(insert, 0, a))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("fk_product_recommendations_product");
+        } finally {
+            jdbcTemplate.update("delete from product_recommendations where product_id = ?", a);
+            jdbcTemplate.update("delete from products where category_id = ?", categoryId);
+            jdbcTemplate.update("delete from categories where id = ?", categoryId);
+        }
+    }
+
+    @Test
     void variantsAreUniqueAmongNonDeletedOnesAndStockIsNotNegative() {
         Long categoryId = jdbcTemplate.queryForObject(
                 "insert into categories (slug) values ('ck-variants') returning id", Long.class);

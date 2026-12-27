@@ -12,6 +12,7 @@ import io.github.olgastarikova.ateliershop.dto.product.ProductAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductCardDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductDto;
 import io.github.olgastarikova.ateliershop.dto.product.ProductRequestDto;
+import io.github.olgastarikova.ateliershop.dto.product.RecommendationAdminDto;
 import io.github.olgastarikova.ateliershop.dto.product.VariantDto;
 import io.github.olgastarikova.ateliershop.exception.BadRequestException;
 import io.github.olgastarikova.ateliershop.exception.ConflictException;
@@ -29,17 +30,21 @@ import io.github.olgastarikova.ateliershop.model.Product;
 import io.github.olgastarikova.ateliershop.model.ProductTranslation;
 import io.github.olgastarikova.ateliershop.model.ProductVariant;
 import io.github.olgastarikova.ateliershop.repository.CategoryRepository;
+import io.github.olgastarikova.ateliershop.repository.ProductRecommendationRepository;
 import io.github.olgastarikova.ateliershop.repository.ProductRepository;
 import io.github.olgastarikova.ateliershop.repository.ProductVariantRepository;
 import io.github.olgastarikova.ateliershop.service.ProductService;
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.Clock;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -66,8 +71,12 @@ public class ProductServiceImpl implements ProductService {
     private static final Sort NEWEST_FIRST =
             Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id"));
 
+    /** Keeps "in (...)" valid when no category allows made to order. */
+    private static final Long NO_CATEGORY = 0L;
+
     private final ProductRepository productRepository;
     private final ProductVariantRepository variantRepository;
+    private final ProductRecommendationRepository recommendationRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
     private final ProductVariantMapper variantMapper;
@@ -77,6 +86,8 @@ public class ProductServiceImpl implements ProductService {
     private final TranslationResolver translationResolver;
     private final I18nProperties i18nProperties;
     private final ShopProperties shopProperties;
+    private final NewArrivals newArrivals;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -88,13 +99,24 @@ public class ProductServiceImpl implements ProductService {
         }
         // the same entities, now with texts: one query for the whole page, not one per card
         List<Long> ids = page.map(Product::getId).getContent();
-        Map<Long, Product> withTexts = productRepository
-                .findAllWithTranslationsByIdIn(ids).stream()
-                .collect(Collectors.toMap(Product::getId, Function.identity()));
-        Map<Long, List<ProductVariant>> variants = groupByProduct(findVariants(ids));
+        Map<Long, ProductCardDto> cards = cards(ids, loadTree());
+        return PageDto.of(page, product -> cards.get(product.getId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductCardDto> getNew(int limit) {
+        return cardList(productRepository.findNewestIds(limit), loadTree());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductCardDto> getRecommendations(String slug, int limit) {
+        Product product = productRepository.findBySlugAndPublishedTrue(slug)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        ErrorMessage.PRODUCT_NOT_FOUND, slug));
         CategoryTree tree = loadTree();
-        return PageDto.of(page, product -> toCardDto(withTexts.get(product.getId()),
-                variants.getOrDefault(product.getId(), List.of()), tree));
+        return cardList(recommendedIds(product, tree, limit), tree);
     }
 
     @Override
@@ -135,6 +157,7 @@ public class ProductServiceImpl implements ProductService {
                         : null,
                 customSize(product, madeToOrder),
                 anyAvailable(variants, madeToOrder),
+                newArrivals.isNew(product.getPublishedAt()),
                 colors(variants),
                 variants.stream().map(ProductVariant::getSize).distinct()
                         .sorted(SizeServiceImpl.DISPLAY_ORDER)
@@ -191,6 +214,8 @@ public class ProductServiceImpl implements ProductService {
         // variants go too: they free their SKUs and no longer hold sizes and colors;
         // before the product, because variants of a deleted product are not found
         findVariants(List.of(id)).forEach(variant -> variant.setDeleted(true));
+        // after the lock: a list being saved right now may name this product
+        recommendationRepository.deleteBothWays(id);
         product.setDeleted(true);
     }
 
@@ -210,7 +235,7 @@ public class ProductServiceImpl implements ProductService {
         product.setPublished(true);
         if (product.getPublishedAt() == null) {
             // Postgres keeps microseconds: the response must show what is stored
-            product.setPublishedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
+            product.setPublishedAt(clock.instant().truncatedTo(ChronoUnit.MICROS));
         }
         productRepository.flush();
         return toAdminDto(product, loadTree());
@@ -223,6 +248,42 @@ public class ProductServiceImpl implements ProductService {
         product.setPublished(false);
         productRepository.flush();
         return toAdminDto(product, loadTree());
+    }
+
+    /** The admin's list first, then the category; a model is never repeated. */
+    private List<Long> recommendedIds(Product product, CategoryTree tree, int limit) {
+        List<Long> madeToOrderIds = new ArrayList<>(tree.madeToOrderIds());
+        madeToOrderIds.add(NO_CATEGORY);
+        Set<Long> models = new HashSet<>();
+        models.add(product.getGroup() == null ? product.getId() : -product.getGroup().getId());
+        List<Long> ids = new ArrayList<>();
+        recommendationRepository.findPicked(product.getId(), madeToOrderIds).stream()
+                .filter(picked -> models.add(picked.getModel()))
+                .limit(limit)
+                .forEach(picked -> ids.add(picked.getId()));
+        if (ids.size() < limit) {
+            ids.addAll(recommendationRepository.findFromCategories(product.getCategoryId(),
+                    tree.withSiblingBranches(product.getCategoryId()), models, madeToOrderIds,
+                    limit - ids.size()));
+        }
+        return ids;
+    }
+
+    private List<ProductCardDto> cardList(List<Long> ids, CategoryTree tree) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, ProductCardDto> cards = cards(ids, tree);
+        // a product deleted between the queries has no card
+        return ids.stream().map(cards::get).filter(Objects::nonNull).toList();
+    }
+
+    /** Texts and variants: two queries for all the cards. */
+    private Map<Long, ProductCardDto> cards(List<Long> ids, CategoryTree tree) {
+        Map<Long, List<ProductVariant>> variants = groupByProduct(findVariants(ids));
+        return productRepository.findAllWithTranslationsByIdIn(ids).stream()
+                .collect(Collectors.toMap(Product::getId, product -> toCardDto(product,
+                        variants.getOrDefault(product.getId(), List.of()), tree)));
     }
 
     private Product findOrThrow(Long id) {
@@ -374,6 +435,16 @@ public class ProductServiceImpl implements ProductService {
                 product.isPublished());
     }
 
+    private RecommendationAdminDto toRecommendationAdminDto(Product product) {
+        ProductTranslation texts = texts(product);
+        return new RecommendationAdminDto(
+                product.getId(),
+                product.getSlug(),
+                texts == null ? product.getSlug() : texts.getTitle(),
+                texts == null ? null : texts.getFabric(),
+                product.isPublished());
+    }
+
     private ProductCardDto toCardDto(Product product, List<ProductVariant> variants,
                                      CategoryTree tree) {
         boolean madeToOrder = madeToOrderEffective(product, tree);
@@ -385,6 +456,7 @@ public class ProductServiceImpl implements ProductService {
                 product.getBasePrice(),
                 madeToOrder,
                 anyAvailable(variants, madeToOrder),
+                newArrivals.isNew(product.getPublishedAt()),
                 colors(variants));
     }
 
@@ -402,6 +474,9 @@ public class ProductServiceImpl implements ProductService {
                 product.getGroup() == null ? List.of() : productRepository
                         .findOthersInGroup(product.getGroup().getId(), product.getId()).stream()
                         .map(this::toOtherFabricAdminDto)
+                        .toList(),
+                productRepository.findRecommendedFor(product.getId()).stream()
+                        .map(this::toRecommendationAdminDto)
                         .toList());
     }
 

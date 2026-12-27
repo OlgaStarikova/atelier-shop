@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -55,6 +56,18 @@ public class ProductController {
             @Parameter(description = "products per page, 1–100")
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return productService.getPage(PageRequest.of(page, size));
+    }
+
+    @Operation(summary = "Get the newest products for the home page",
+            description = "One product per model; older ones fill the list up when there are few"
+                    + " new ones (isNew tells them apart). Sold out products stay.")
+    @SecurityRequirements
+    @Localized
+    @GetMapping("/new")
+    public List<ProductCardDto> getNew(
+            @Parameter(description = "how many products at most, 1–24")
+            @RequestParam(defaultValue = "8") @Min(1) @Max(24) int limit) {
+        return productService.getNew(limit);
     }
 
     @Operation(summary = "Get a product page", description = "404 for a draft or deleted product.")

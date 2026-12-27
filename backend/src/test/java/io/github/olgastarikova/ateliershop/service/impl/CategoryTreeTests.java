@@ -59,6 +59,20 @@ class CategoryTreeTests {
     }
 
     @Test
+    void siblingBranchesAreEverythingBelowTheParent() {
+        Category yoga = category(6L, "yoga", women, true);
+        CategoryTree bigger = new CategoryTree(List.of(running, classic, women, men, sport, yoga));
+
+        assertThat(bigger.withSiblingBranches(6L)).containsExactlyInAnyOrder(1L, 2L, 3L, 6L);
+        assertThat(bigger.withSiblingBranches(1L)).containsExactly(1L);
+    }
+
+    @Test
+    void madeToOrderIdsNeedEveryAncestorToAllowIt() {
+        assertThat(tree.madeToOrderIds()).containsExactlyInAnyOrder(1L, 2L, 3L);
+    }
+
+    @Test
     void cycleInBrokenDataDoesNotHang() {
         Category first = category(10L, "a", null, true);
         Category second = category(11L, "b", first, true);

@@ -31,6 +31,8 @@ public enum ErrorMessage {
     PRODUCT_LINK_TO_ITSELF("product.link-to-itself"),
     PRODUCT_NOT_LINKED("product.not-linked"),
     PRODUCT_ALREADY_LINKED("product.already-linked"),
+    PRODUCT_RECOMMEND_ITSELF("product.recommend-itself"),
+    PRODUCT_RECOMMENDED_TWICE("product.recommended-twice"),
     VARIANT_NOT_FOUND("variant.not-found"),
     VARIANT_ALREADY_EXISTS("variant.already-exists"),
     VARIANT_SIZE_COLOR_IMMUTABLE("variant.size-color-immutable"),

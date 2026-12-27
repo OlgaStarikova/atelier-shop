@@ -34,6 +34,8 @@ public record ProductAdminDto(
         List<VariantAdminDto> variants,
         @Schema(description = "the same model in other fabrics, drafts too; empty if none")
         List<OtherFabricAdminDto> otherFabrics,
+        @Schema(description = "\"you may also like\" as picked, drafts too; empty if none")
+        List<RecommendationAdminDto> recommendations,
         Instant createdAt,
         Instant updatedAt
 ) {

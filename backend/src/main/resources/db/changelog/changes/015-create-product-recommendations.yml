@@ -1,0 +1,49 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-create-product-recommendations
+      author: Olha Starykova
+      changes:
+        # "You may also like", picked by the admin; one-way: A -> B does not mean B -> A
+        - createTable:
+            tableName: product_recommendations
+            columns:
+              - column:
+                  name: product_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_product_recommendations
+                    foreignKeyName: fk_product_recommendations_product
+                    referencedTableName: products
+                    referencedColumnNames: id
+              - column:
+                  name: recommended_product_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_product_recommendations
+                    foreignKeyName: fk_product_recommendations_recommended
+                    referencedTableName: products
+                    referencedColumnNames: id
+              - column:
+                  name: sort_order
+                  type: integer
+                  constraints:
+                    nullable: false
+        # product_id is the first column of the primary key: no index of its own
+        - createIndex:
+            tableName: product_recommendations
+            indexName: idx_product_recommendations_recommended_product_id
+            columns:
+              - column:
+                  name: recommended_product_id
+        - sql:
+            sql: >-
+              ALTER TABLE product_recommendations
+              ADD CONSTRAINT ck_product_recommendations_not_self
+              CHECK (product_id <> recommended_product_id)
+      rollback:
+        - dropTable:
+            tableName: product_recommendations

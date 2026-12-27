@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.olgastarikova.ateliershop.TestcontainersConfiguration;
+import io.github.olgastarikova.ateliershop.validation.ValidSlug;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -106,6 +107,29 @@ class OpenApiTests {
                 .andExpect(jsonPath(group + ".post.parameters[*].name").value(contains("id")))
                 .andExpect(jsonPath(group + ".delete.security").doesNotExist())
                 .andExpect(jsonPath(group + ".delete.parameters[*].name").value(contains("id")));
+    }
+
+    @Test
+    void newArrivalsAndRecommendationsArePublicAndSavingIsNot() throws Exception {
+        String recommendations = "$.paths['/products/{slug}/recommendations'].get";
+        String saving = "$.paths['/products/{id}/recommendations'].put";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/products/new'].get.security").value(empty()))
+                .andExpect(jsonPath("$.paths['/products/new'].get.parameters[*].name")
+                        .value(contains("limit", "lang")))
+                .andExpect(jsonPath(recommendations + ".security").value(empty()))
+                .andExpect(jsonPath(recommendations + ".parameters[*].name")
+                        .value(contains("slug", "limit", "lang")))
+                .andExpect(jsonPath(saving).exists())
+                .andExpect(jsonPath(saving + ".security").doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.ProductCardDto.properties.isNew")
+                        .exists())
+                .andExpect(jsonPath("$.components.schemas.ProductCardDto.properties.new")
+                        .doesNotExist())
+                // the format of a slug, not the check for the reserved word
+                .andExpect(jsonPath("$.components.schemas.ProductRequestDto.properties.slug"
+                        + ".pattern").value(ValidSlug.REGEXP));
     }
 
     @Test
