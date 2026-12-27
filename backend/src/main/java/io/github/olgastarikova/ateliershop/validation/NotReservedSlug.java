@@ -2,8 +2,6 @@ package io.github.olgastarikova.ateliershop.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
-import jakarta.validation.ReportAsSingleViolation;
-import jakarta.validation.constraints.Pattern;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -12,12 +10,11 @@ import java.lang.annotation.Target;
 
 /**
  * A product slug that is not an address of the site itself: GET /products/new is the list of
- * new arrivals. Goes together with {@link ValidSlug}, which checks the format.
+ * new arrivals. Goes together with {@link ValidSlug}, which checks the format. Not a @Pattern:
+ * Swagger shows only one per field, and it must be the format.
  */
 @Documented
-@Pattern(regexp = "(?!new$).*")
-@ReportAsSingleViolation
-@Constraint(validatedBy = {})
+@Constraint(validatedBy = NotReservedSlugValidator.class)
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.RECORD_COMPONENT})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface NotReservedSlug {
